@@ -1,0 +1,303 @@
+import json
+import random
+from collections import Counter
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
+from threading import Lock
+from time import perf_counter
+from typing import Literal
+from uuid import uuid4
+import pandas as pd
+from fastapi import FastAPI, Request, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from pydantic import BaseModel, Field
+from PIL import Image
+import plotly
+from src import storage, ml
+from src.nlp import Language, read_lines, experiment, aligned, tokens
+from src.vision import ROOT, detect
+
+storage.init()
+local = storage.LOCAL
+for directory in ("references","corpus"):
+    (local/directory).mkdir(exist_ok=True)
+app = FastAPI(title="MongolSign")
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","[::1]"])
+app.mount("/ui",StaticFiles(directory=ROOT/"frontend"),name="ui")
+app.mount("/media",StaticFiles(directory=local/"references"),name="media")
+app.mount("/references",StaticFiles(directory=ROOT/"assets/references"),name="references")
+
+
+@app.middleware("http")
+async def local_requests(request,call_next):
+    origin=request.headers.get("origin")
+    if request.method not in {"HEAD","GET"} and origin and origin!=str(request.base_url).rstrip("/"):
+        return JSONResponse({"detail":"Local origin required"},403)
+    return await call_next(request)
+
+
+@app.exception_handler(ValueError)
+async def invalid(request,err):
+    return JSONResponse({"detail":str(err)},422)
+
+
+def rebuild():
+    files = [*sorted((ROOT/"data/corpus").glob("*.txt")),*sorted((local/"corpus").glob("*.*"))]
+    obj=Language(line for p in files if p.suffix in {".csv",".txt"} for line in read_lines(p))
+    tmp=local/("corpus-"+uuid4().hex+".tmp")
+    tmp.write_text(json.dumps(obj.artifact(),ensure_ascii=False))
+    tmp.replace(local/"corpus.json")
+    return obj
+
+
+engine=rebuild()
+write_lock=Lock()
+
+
+@app.get("/")
+def home():
+    return FileResponse(ROOT/"frontend/index.html")
+
+
+@app.get("/plotly.js")
+def plotly_script():
+    return FileResponse(Path(plotly.__file__).parent/"package_data/plotly.min.js",media_type="text/javascript")
+
+
+@app.get("/api/state")
+def state():
+    try:
+        _,report=ml.registry()
+        issue=None
+    except (ValueError,OSError) as exc:
+        report,issue={},str(exc)
+    with storage.db() as c:
+        recordings=[dict(r) for r in c.execute("""SELECT participant_id,session_id,recording_id,label,
+            min(timestamp) AS timestamp,count(*) AS frames FROM frames GROUP BY recording_id ORDER BY timestamp DESC""")]
+    return dict(cards=storage.cards(),recordings=recordings,report=report,model_issue=issue,
+                corpus=dict(lines=len(engine.lines),words=len(engine.words),digest=engine.digest),
+                detector=(ROOT/"assets/hand_landmarker.task").is_file())
+
+
+async def body(request,limit):
+    data=bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data)>limit: raise HTTPException(413,"Файл хэт том.")
+    if not data: raise ValueError("Хоосон файл.")
+    return bytes(data)
+
+
+@app.post("/api/frame")
+async def frame(request:Request, model:str=""):
+    from starlette.concurrency import run_in_threadpool
+    data=await body(request,1_000_000)
+    def infer():
+        start=perf_counter()
+        try:
+            with Image.open(BytesIO(data)) as im:
+                if im.format!="JPEG" or max(im.size)>1920: raise ValueError("JPEG кадр буруу.")
+        except OSError as exc: raise ValueError("JPEG кадр шаардлагатай.") from exc
+        try: hands=detect(data)
+        except (FileNotFoundError,RuntimeError) as exc: raise HTTPException(503,"Hand Landmarker файлыг шалгана уу.") from exc
+        mid=perf_counter()
+        try:
+            scores,kind=ml.predict(hands,model)
+            issue=None
+        except (ValueError,OSError) as exc:
+            scores,kind,issue=[],None,str(exc)
+        return dict(hands=hands,scores=scores,scale=kind,model_issue=issue,landmark_ms=(mid-start)*1000,
+                    classification_ms=(perf_counter()-mid)*1000)
+    return await run_in_threadpool(infer)
+
+
+class Hand(BaseModel):
+    side:Literal["Left","Right"]
+    points:list[tuple[float,float,float]]=Field(min_length=21,max_length=21)
+
+
+class Frame(BaseModel):
+    timestamp:datetime
+    hands:list[Hand]=Field(max_length=3)
+
+
+class Recording(BaseModel):
+    recording_id:str|None=Field(default=None,pattern=r"^[0-9a-f]{32}$")
+    participant:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    session:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    label:str=Field(max_length=1)
+    frames:list[Frame]=Field(min_length=2,max_length=150)
+
+
+@app.post("/api/recordings")
+def save_recording(r:Recording):
+    return storage.record(r.participant,r.session,r.label,[f.model_dump(mode="json") for f in r.frames],r.recording_id)
+
+
+@app.get("/api/recordings/{rid}")
+def samples(rid:str):
+    with storage.db() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM frames WHERE recording_id=? ORDER BY frame_index",(rid,))]
+
+
+@app.delete("/api/recordings/{rid}")
+def remove(rid:str,sample:int|None=None):
+    with storage.db() as c:
+        if sample is None:
+            c.execute("DELETE FROM frames WHERE recording_id=?",(rid,))
+        else:
+            c.execute("DELETE FROM frames WHERE recording_id=? AND sample_id=?",(rid,sample))
+
+
+@app.get("/api/export")
+def export():
+    with storage.db() as c:
+        data=pd.read_sql("SELECT * FROM frames",c).to_csv(index=False)
+    return Response(data,media_type="text/csv",headers={"Content-Disposition":"attachment; filename=landmarks.csv"})
+
+
+@app.post("/api/train")
+def train():
+    with write_lock: return ml.train()
+
+
+@app.put("/api/reference/{label}")
+async def reference(label:str,request:Request):
+    if label not in storage.cards(): raise ValueError("Үсэг буруу.")
+    data=await body(request,20_000_000)
+    if data[4:8]==b"ftyp": ext="mp4"
+    elif data.startswith(bytes.fromhex("1a45dfa3")): ext="webm"
+    else:
+        try:
+            with Image.open(BytesIO(data)) as im:
+                ext={"JPEG":"jpg","PNG":"png"}.get(im.format)
+                if not ext or max(im.size)>6000: raise ValueError("PNG, JPEG, MP4, WebM сонгоно уу.")
+                im.verify()
+        except OSError as exc: raise ValueError("Зураг буруу.") from exc
+    name=uuid4().hex+"."+ext
+    (local/"references"/name).write_bytes(data)
+    with storage.db() as c:
+        c.execute("INSERT OR REPLACE INTO assets VALUES(?,?)",(label,"/media/"+name))
+    return {"asset":"/media/"+name}
+
+
+@app.get("/api/corpus")
+def corpus_stats():
+    return engine.artifact()
+
+
+@app.post("/api/corpus")
+async def corpus(request:Request,format:Literal["txt","csv"]):
+    global engine
+    data=await body(request,2_000_000)
+    with write_lock:
+        file=local/"corpus"/(uuid4().hex+"."+format)
+        file.write_bytes(data)
+        try:
+            if not any(tokens(line) for line in read_lines(file)): raise ValueError("Монгол үг олдсонгүй.")
+            engine=rebuild()
+        except Exception:
+            file.unlink()
+            raise
+    return {"lines":len(engine.lines)}
+
+
+class Text(BaseModel):
+    raw:str=Field(max_length=1000)
+    alternatives:dict[int,list[str]]=Field(default_factory=dict,max_length=1000)
+    limit:int=Field(default=2,ge=1,le=3)
+
+
+@app.post("/api/text")
+def analyze(t:Text):
+    return engine.analyze(t.raw,t.limit,t.alternatives)
+
+
+class Session(Text):
+    accepted:str|None=Field(default=None,max_length=1000)
+    model:str=""
+    timing:dict[str,float]=Field(default_factory=dict)
+
+
+@app.post("/api/sessions")
+def save_session(s:Session):
+    result=engine.analyze(s.raw,s.limit,s.alternatives)
+    storage.event("session",dict(**s.model_dump(),analysis=result))
+    return {"saved":True}
+
+
+class Benchmark(Text):
+    reference:str=Field(min_length=1,max_length=1000)
+    source:Literal["real","synthetic"]
+
+
+def benchmark(ref,raw,source):
+    if not tokens(ref): raise ValueError("Жишиг текст шаардлагатай.")
+    obj=engine
+    result=dict(reference=ref,raw=raw,source=source,corpus=obj.digest,
+                training_overlap=tokens(ref) in [tokens(s) for s in obj.lines],
+                methods=experiment(obj,ref,raw))
+    storage.event("evaluation",result)
+    return result
+
+
+@app.post("/api/evaluation")
+def evaluate(b:Benchmark):
+    return benchmark(b.reference,b.raw,b.source)
+
+
+def targets(level,model):
+    _,report=ml.registry()
+    if not report: return []
+    catalog=storage.cards()
+    labels={l for l in report["labels"] if catalog.get(l,{}).get("kind")=="static"}
+    if model and model not in report["models"]: raise ValueError("Модел сонгоно уу.")
+    if level=="letter": return sorted(labels)
+    return [w for w in json.loads((ROOT/"config/exercises.json").read_text())
+            if (" " in w)==(level=="sentence") and set(w)-{" "}<=labels]
+
+
+@app.post("/api/practice")
+def start(level:Literal["letter","word","sentence"], model:str="",label:str=""):
+    options=targets(level,model)
+    if label: options=[s for s in options if s==label]
+    if not options: raise ValueError("Сургасан үсгүүдээр хийх боломжтой дасгал алга.")
+    record=dict(target=random.choice(options),level=level,model=model or ml.registry()[1]["default"],started=storage.now())
+    key=uuid4().hex
+    with storage.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS practice_tasks(id TEXT PRIMARY KEY,payload TEXT)")
+        c.execute("INSERT INTO practice_tasks VALUES(?,?)",(key,json.dumps(record)))
+    return dict(id=key,**record)
+
+
+@app.post("/api/practice/{key}")
+def finish(key:str,t:Text):
+    with storage.db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS practice_tasks(id TEXT PRIMARY KEY,payload TEXT)")
+        row=c.execute("DELETE FROM practice_tasks WHERE id=? RETURNING payload",(key,)).fetchone()
+        if not row: raise ValueError("Дасгал олдсонгүй.")
+        r=json.loads(row[0])
+        elapsed=(datetime.fromisoformat(storage.now())-datetime.fromisoformat(r["started"])).total_seconds()
+        evaluation=dict(reference=r["target"],raw=t.raw,methods=experiment(engine,r["target"],t.raw),
+                        corpus=engine.digest,source="real",training_overlap=tokens(r["target"]) in [tokens(s) for s in engine.lines])
+        result=dict(**r,raw=t.raw,seconds=elapsed,baseline=evaluation["methods"]["raw"],
+                    corrected=evaluation["methods"]["context"],reference_similarity=engine.similarity(t.raw,r["target"]),related=engine.analyze(t.raw)["related"])
+        c.executemany("INSERT INTO events VALUES(NULL,?,?,?)",[(k,storage.now(),json.dumps(v)) for k,v in
+                      [("practice",result),("evaluation",evaluation)]])
+    return result
+
+
+@app.get("/api/research")
+def research():
+    practice=storage.events("practice")
+    sessions=storage.events("session")
+    errors=Counter((a or "∅",b or "∅") for r in practice for a,b in r["baseline"]["errors"])
+    misspellings=Counter(a for r in practice for a,b in aligned(tokens(r["target"]),tokens(r["raw"])) if a and a!=b)
+    return dict(practice=practice,evaluations=storage.events("evaluation"),sessions=sessions,
+                confused=errors.most_common(),misspelled=misspellings.most_common(),
+                recognized=Counter("".join(s["raw"] for s in sessions).replace(" ","")).most_common(),
+                practiced=Counter(r["target"] for r in practice).most_common(),
+                corrections=sum(s["raw"]!=s["analysis"]["corrected"] for s in sessions))

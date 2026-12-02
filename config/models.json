@@ -1,0 +1,1 @@
+{"seed":42,"RF":{"n_estimators":120,"class_weight":"balanced"},"SVM":{"C":4,"kernel":"rbf"},"KNN":{"n_neighbors":3,"weights":"distance"}}

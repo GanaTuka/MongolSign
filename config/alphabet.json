@@ -1,0 +1,393 @@
+{
+  "А": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Хуруунуудаа нугалж, эрхий хуруугаа хажууд нь байрлуулна.",
+    "examples": [
+      "аав",
+      "багш",
+      "ажил"
+    ],
+    "asset": null
+  },
+  "Б": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Эрхий ба дунд хуруугаараа жижиг цагираг үүсгэж, долоовороо дээгүүр нь нугална.",
+    "examples": [
+      "багш",
+      "объект"
+    ],
+    "asset": null
+  },
+  "В": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Алгаа урагш харуулж, дөрвөн хуруугаа зэрэгцүүлэн тэнийлгэнэ.",
+    "examples": [
+      "аав",
+      "өвөл",
+      "өвөл"
+    ],
+    "asset": null
+  },
+  "Г": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Долоовороо доош, эрхий хуруугаа хажуу тийш чиглүүлнэ.",
+    "examples": [
+      "багш",
+      "гэр",
+      "зураг"
+    ],
+    "asset": null
+  },
+  "Д": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "дүү"
+    ],
+    "asset": null
+  },
+  "Е": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "ерөөл",
+      "объект"
+    ],
+    "asset": null
+  },
+  "Ё": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "ёс",
+      "щётка"
+    ],
+    "asset": null
+  },
+  "Ж": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Тэнийлгэсэн хуруунуудаа нийлүүлж, гарыг хажуугаас нь харуулна.",
+    "examples": [
+      "ажил",
+      "ээж"
+    ],
+    "asset": null
+  },
+  "З": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "зураг",
+      "пүүз"
+    ],
+    "asset": null
+  },
+  "И": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Алгаа урагш харуулж, дунд хуруугаа дээш сунгана.",
+    "examples": [
+      "ажил",
+      "ишиг",
+      "кино"
+    ],
+    "asset": null
+  },
+  "Й": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "сайн"
+    ],
+    "asset": null
+  },
+  "К": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "кино",
+      "щётка",
+      "объект"
+    ],
+    "asset": null
+  },
+  "Л": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Долоовор, дунд хуруугаа салгаж доош чиглүүлнэ.",
+    "examples": [
+      "өвөл",
+      "ерөөл",
+      "ажил"
+    ],
+    "asset": null
+  },
+  "М": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Гурван хуруугаа салгаж доош чиглүүлнэ.",
+    "examples": [
+      "лам",
+      "мал",
+      "ном"
+    ],
+    "asset": null
+  },
+  "Н": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Долоовор, дунд, чигчий хуруугаа дээш сунгаж, ядам хуруугаа нугална.",
+    "examples": [
+      "сайн",
+      "кино",
+      "ном"
+    ],
+    "asset": null
+  },
+  "О": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Эрхий ба долооворын үзүүрийг нийлүүлж цагираг үүсгэнэ.",
+    "examples": [
+      "кино",
+      "ном",
+      "олон"
+    ],
+    "asset": null
+  },
+  "Ө": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "өвөл",
+      "ерөөл",
+      "өвөл"
+    ],
+    "asset": null
+  },
+  "П": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Долоовор, дунд хуруугаа нийлүүлж доош чиглүүлнэ.",
+    "examples": [
+      "пүүз"
+    ],
+    "asset": null
+  },
+  "Р": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "гэр",
+      "ерөөл",
+      "зураг"
+    ],
+    "asset": null
+  },
+  "С": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Хуруу болон эрхий хуруугаа өөд өөдөөс нь нумлан зай үлдээнэ.",
+    "examples": [
+      "ёс",
+      "сайн",
+      "сар"
+    ],
+    "asset": null
+  },
+  "Т": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Гурван хуруугаа нийлүүлж доош чиглүүлнэ.",
+    "examples": [
+      "тал",
+      "фото",
+      "щётка"
+    ],
+    "asset": null
+  },
+  "У": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "зураг",
+      "ус"
+    ],
+    "asset": null
+  },
+  "Ү": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Долоовор, дунд хуруугаа салгаж дээш чиглүүлнэ.",
+    "examples": [
+      "дүү",
+      "пүүз",
+      "үүл"
+    ],
+    "asset": null
+  },
+  "Ф": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "фото"
+    ],
+    "asset": null
+  },
+  "Х": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "хэл",
+      "ахын"
+    ],
+    "asset": null
+  },
+  "Ц": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "цас",
+      "цэцэг"
+    ],
+    "asset": null
+  },
+  "Ч": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "чулуу",
+      "цэцэрлэгч"
+    ],
+    "asset": null
+  },
+  "Ш": {
+    "kind": "static",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "Гурван хуруугаа нийлүүлж дээш чиглүүлнэ.",
+    "examples": [
+      "багш",
+      "ишиг",
+      "шил"
+    ],
+    "asset": null
+  },
+  "Щ": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "щётка"
+    ],
+    "asset": null
+  },
+  "Ъ": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "объект"
+    ],
+    "asset": null
+  },
+  "Ы": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "ахын"
+    ],
+    "asset": null
+  },
+  "Ь": {
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "морь"
+    ],
+    "asset": null
+  },
+  "Э": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "гэр",
+      "хэл",
+      "цэцэг"
+    ],
+    "asset": null
+  },
+  "Ю": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "юм"
+    ],
+    "asset": null
+  },
+  "Я": {
+    "kind": "unverified",
+    "hands": null,
+    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "description": "",
+    "examples": [
+      "ямаа"
+    ],
+    "asset": null
+  }
+}
