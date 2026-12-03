@@ -5,7 +5,10 @@ from uuid import uuid4
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from . import storage, template_store as store
-from .templates import CFG, decision, rank
+from .templates import CFG
+from .recognition import Recognizer, replay
+from threading import Lock
+from time import monotonic
 from .vision import ROOT
 
 router=APIRouter(prefix="/api/templates")
@@ -38,6 +41,26 @@ class Spec(BaseModel):
     signer:str=Field(default="",max_length=64)
 
 
+# Browser tabs use independent IDs. A generation change invalidates held poses after review.
+_streams={}
+_stream_lock=Lock()
+
+
+def live(stream_id,t,hands,templates):
+    key=tuple((r["id"],r["revision"]) for r in templates)
+    with _stream_lock:
+        now=monotonic()
+        for expired in [k for k,v in _streams.items() if now-v[0]>60]:
+            del _streams[expired]
+        entry=_streams.get(stream_id)
+        if entry is None or entry[1]!=key:
+            if len(_streams)>=32:del _streams[min(_streams,key=lambda k:_streams[k][0])]
+            engine=Recognizer()
+        else:engine=entry[2]
+        _streams[stream_id]=(now,key,engine)
+        return engine.update(t,hands,templates)
+
+
 @router.get("")
 def catalog():
     return dict(items=store.catalog(),sources=sources,settings=CFG)
@@ -46,7 +69,7 @@ def catalog():
 @router.post("/match")
 def match(body:Match):
     frames=[x.model_dump() for x in body.frames]
-    return decision(rank(frames,store.enabled()))
+    return replay(frames,store.enabled())
 
 
 @router.post("/media")

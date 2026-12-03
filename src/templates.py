@@ -126,15 +126,21 @@ def dtw(matrix):
     return tuple(np.array(path).T)
 
 
-def compare(a,b,dynamic,coordinate=False):
-    # A left/right change reflects the x axis; a palm normal is an axial vector.
-    # Keep handedness as its own cost and preserve the signed trajectory for motion.
-    if (not dynamic and CFG.get("align_opposite_static_hands",False)
-            and a["handedness"].shape[1]==1 and a["handedness"][0,0]!=b["handedness"][0,0]):
-        a=dict(a)
-        a["shape"]=a["shape"].copy()
-        a["shape"][:,::3]*=-1
-        a["orientation"]=a["orientation"]*np.array([1,-1,-1])
+def align_hand(a,b,motion):
+    """Compare opposite hands in reference-hand coordinates, retaining the handedness penalty."""
+    if (not CFG.get("align_opposite_static_hands") or a["handedness"].shape[1]!=1
+            or a["handedness"][0,0]==b["handedness"][0,0]):
+        return a
+    a=dict(a)
+    a["shape"]=a["shape"].copy()
+    a["shape"][:,::3]*=-1
+    a["orientation"]=a["orientation"]*np.array([1,-1,-1])
+    if motion:a["trajectory"]=a["trajectory"]*np.array([-1,1])
+    return a
+
+
+def compare(a,b,dynamic,coordinate=False,diagnostics=None):
+    if not dynamic:a=align_hand(a,b,False)
     total,groups=costs(a,b,coordinate)
     if dynamic:
         x,y=a["trajectory"],b["trajectory"]
@@ -157,13 +163,29 @@ def compare(a,b,dynamic,coordinate=False):
         reversed_cost=(1-w)*reversed_shape+w*reverse_motion
         rp=dtw(reversed_cost)
         reverse_distance=.75*reversed_cost[rp].mean()+.125*(reversed_cost[0,0]+reversed_cost[-1,-1])
-        if reverse_distance+.025<distance: distance=max(distance,.5)
+        if reverse_distance+.025<distance:
+            distance=max(distance,.5)
+            if diagnostics is not None:diagnostics["reason"]="REVERSED_MOTION"
         forward=np.linalg.norm(x[-1]-y[-1])
         backward=np.linalg.norm(x[-1]+y[-1])
         if min(np.linalg.norm(x[-1]),np.linalg.norm(y[-1]))>.2 and backward<forward*.5:
             distance=max(distance,.5)
+            if diagnostics is not None:diagnostics["reason"]="REVERSED_MOTION"
     else:
         path=([0],[0]);distance=float(total[0,0])
+        if not coordinate:
+            # Projected gap / palm width remains interpretable when depth is noisy.
+            # Derive it from stored v1 shape; a floor limits sensitivity for edge-on palms.
+            def spread(p):
+                xy=p["shape"].reshape(-1,21,3)[:,:,:2]
+                gaps=np.linalg.norm(np.diff(xy[:,[8,12,16]],axis=1),axis=2)
+                width=np.maximum(np.linalg.norm(xy[:,5]-xy[:,17],axis=1),.3)
+                return gaps/width[:,None]
+            delta=float(np.sqrt(np.mean((spread(a)-spread(b))**2)))
+            cost=delta/(1+delta)
+            weight=CFG["static_spread_weight"]
+            distance=(1-weight)*distance+weight*cost
+            groups["spread"]=np.array([[cost]])
     return float(1/(1+distance)),{k:float(1/(1+v[path].mean())) for k,v in groups.items()}
 
 
@@ -205,7 +227,10 @@ def rank(frames,templates,method="temporal",instant=False):
 
 def decision(rows):
     margin=rows[0]["score"]-rows[1]["score"] if len(rows)>1 else None
-    label=None
-    if rows and rows[0]["score"]>=CFG.get("class_thresholds",{}).get(rows[0]["label"],CFG["threshold"]) and (margin is None or margin>=CFG["margin"]):
-        label=rows[0]["label"]
-    return dict(scores=rows,margin=margin,label=label)
+    best=rows[0] if rows else None
+    threshold=(CFG["class_thresholds"].get(best["label"],CFG[best["kind"]+"_threshold"]) if best else None)
+    reason=("NO_VALID_PROTOTYPE" if not best else best.get("reason") or
+            ("LOW_SIMILARITY" if best["score"]<threshold else
+             "AMBIGUOUS_CANDIDATES" if margin is not None and margin<CFG["margin"] else None))
+    return dict(scores=rows,margin=margin,label=best["label"] if not reason else None,
+                threshold=threshold,reason=reason,leading=best,runner_up=rows[1] if len(rows)>1 else None)

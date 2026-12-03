@@ -94,7 +94,7 @@ async def body(request,limit):
 
 
 @app.post("/api/frame")
-async def frame(request:Request, model:str=""):
+async def frame(request:Request, model:str="",stream_id:str=Query("",max_length=64),t:float=Query(0,ge=0,allow_inf_nan=False)):
     from starlette.concurrency import run_in_threadpool
     data=await body(request,1_000_000)
     def infer():
@@ -109,8 +109,11 @@ async def frame(request:Request, model:str=""):
         try:
             if model in ("","template"):
                 templates=template_store.enabled()
-                result=decision(rank([dict(t=0,hands=hands)],templates,instant=True))
-                result["await_release"]=any(t["kind"]=="dynamic" for t in templates)
+                if stream_id:
+                    result=template_api.live(stream_id,t,hands,templates)
+                else:
+                    result=decision(rank([dict(t=0,hands=hands)],templates,instant=True))
+                    result["await_release"]=False
                 scores,kind=result["scores"],"similarity"
             else:
                 scores,kind=ml.predict(hands,model)

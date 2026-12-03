@@ -2,6 +2,7 @@
 import argparse
 import json
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 import sys
 from time import perf_counter
@@ -10,6 +11,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from src import storage, template_store
 from src.templates import CFG, decision, rank
+from src.recognition import replay
 
 METHODS=("coordinates","weighted","dtw","temporal")
 
@@ -30,22 +32,46 @@ def evaluate(manifest,templates):
         label=case["label"]
         if label not in enrolled|{"unknown"}:raise ValueError("Unenrolled reference label: "+label)
         frames=template_store.extract(path,start,end)
-        result={}
-        for method in METHODS:
-            clock=perf_counter()
-            scores=decision(rank(frames,templates,method))
-            result[method]=dict(**scores,match_ms=(perf_counter()-clock)*1000)
-        rows.append(dict(**case,digest=digest,methods=result))
+        rows.append(dict(**case,digest=digest,methods=compare_methods(frames,templates)))
     return summarize(rows,templates)
+
+
+def compare_methods(frames,templates):
+    results={}
+    for method in METHODS:
+        clock=perf_counter()
+        scores=replay(frames,templates) if method=="temporal" else decision(rank(frames,templates,method))
+        results[method]=dict(**scores,match_ms=(perf_counter()-clock)*1000)
+    return results
+
+
+def evaluate_recordings(templates):
+    """Retrospective replay of retained static collector frames, at their original times."""
+    if not templates:raise ValueError("Enable reviewed prototypes before evaluation.")
+    enrolled={t["label"] for t in templates}
+    used={t.get("recording_id") for t in templates}
+    trials={}
+    with storage.db() as c:
+        for r in c.execute("SELECT * FROM frames ORDER BY recording_id,frame_index"):
+            rid=r["recording_id"]
+            if rid in used:continue
+            case=trials.setdefault(rid,dict(recording_id=rid,signer=r["participant_id"],
+                original_label=r["label"],label=r["label"] if r["label"] in enrolled else "unknown",frames=[]))
+            case["frames"].append(dict(t=datetime.fromisoformat(r["timestamp"]).timestamp(),hands=json.loads(r["original"])))
+    if not trials:raise ValueError("No independent recordings available.")
+    for case in trials.values():case["methods"]=compare_methods(case.pop("frames"),templates)
+    return dict(scope="retrospective sparse collector frames",**summarize(list(trials.values()),templates))
 
 
 def summarize(rows,templates):
     truth=[r["label"] for r in rows]
     labels=sorted({t["label"] for t in templates}|set(truth)|{"unknown"})
+    if any(len(v.get("events",[]))>1 for r in rows for v in r["methods"].values()):labels.append("multiple")
     metrics={}
     for method in METHODS:
         results=[r["methods"][method] for r in rows]
-        pred=[r["label"] or "unknown" for r in results]
+        # A one-character trial with multiple emissions is a substitution/error.
+        pred=["multiple" if len(r.get("events",[]))>1 else r["label"] or "unknown" for r in results]
         unknown=[p for y,p in zip(truth,pred) if y=="unknown"]
         fpr=sum(p!="unknown" for p in unknown)/len(unknown) if unknown else None
         metrics[method]=dict(accuracy=accuracy_score(truth,pred),
@@ -63,9 +89,15 @@ def summarize(rows,templates):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("manifest",type=Path);parser.add_argument("output",type=Path)
+    parser.add_argument("--recordings",action="store_true",help="Replay existing SQLite frame recordings")
+    parser.add_argument("manifest",type=Path,nargs="?");parser.add_argument("output",type=Path)
     args=parser.parse_args();storage.init()
-    cases=json.loads(args.manifest.read_text())
-    for case in cases:case["path"]=str(args.manifest.parent/case["path"])
-    report=evaluate(cases,template_store.enabled())
+    if args.recordings:
+        if args.manifest:parser.error("Use a manifest or --recordings.")
+        report=evaluate_recordings(template_store.enabled())
+    else:
+        if not args.manifest:parser.error("Provide a manifest or --recordings.")
+        cases=json.loads(args.manifest.read_text())
+        for case in cases:case["path"]=str(args.manifest.parent/case["path"])
+        report=evaluate(cases,template_store.enabled())
     args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2))

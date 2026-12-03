@@ -1,7 +1,42 @@
 {
-  "weights": {"shape":0.35,"angles":0.25,"distances":0.15,"orientation":0.15,"extension":0.10,"interhand":0.15,"handedness":0.03},
-  "align_opposite_static_hands":true, "class_thresholds":{"А":0.83},
-  "motion_weight":0.45, "threshold":0.91, "margin":0.025, "aggregation_k":1,
-  "resample":16, "dtw_band":4, "min_frames":4, "min_seconds":0.28,
-  "min_dynamic_motion":0.16, "max_static_motion":0.24, "max_gap":0.45, "max_seconds":8
+  "weights": {
+    "shape": 0.35,
+    "angles": 0.25,
+    "distances": 0.15,
+    "orientation": 0.15,
+    "extension": 0.1,
+    "interhand": 0.15,
+    "handedness": 0.03
+  },
+  "align_opposite_static_hands": true,
+  "class_thresholds": {
+    "А": 0.845,
+    "Ш": 0.845
+  },
+  "motion_weight": 0.45,
+  "margin": 0.025,
+  "aggregation_k": 1,
+  "resample": 16,
+  "dtw_band": 4,
+  "min_frames": 4,
+  "min_seconds": 0.28,
+  "min_dynamic_motion": 0.16,
+  "max_static_motion": 0.24,
+  "max_gap": 0.45,
+  "max_seconds": 8,
+  "static_threshold": 0.83,
+  "dynamic_threshold": 0.8,
+  "hold_seconds": 0.5,
+  "loss_seconds": 0.2,
+  "endpoint_seconds": 0.24,
+  "pose_jitter": 0.11,
+  "motion_onset": 0.14,
+  "start_pose_min": 0.84,
+  "endpoint_pose_min": 0.84,
+  "min_path_ratio": 0.78,
+  "max_path_ratio": 1.7,
+  "min_motion_similarity": 0.84,
+  "endpoint_displacement_tolerance": 0.33,
+  "static_wrist_jitter": 0.26,
+  "static_spread_weight": 0.15
 }

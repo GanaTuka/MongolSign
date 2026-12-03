@@ -111,8 +111,9 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
       render()
       return catalog.items.filter(x=>['enabled','validated'].includes(x.status)).length
     },
-    live(best,margin){
-      $('tDebug').textContent=best?Object.entries(best.groups).map(([k,v])=>k+' '+v.toFixed(3)).join(' · ')+' · зөрүү '+(margin?.toFixed(3)??'—'):'—'
+    live(best,result){
+      $('referenceCaption').textContent=best?'Баталгаажсан үсгийн лавлагаа · '+best.label:''
+      $('tDebug').textContent=result?JSON.stringify(result,null,2):'—'
       const url=best?.asset??''
       if(url!==lastLive){lastLive=url;displayMedia(url,'tLiveVideo','tLivePicture')}
     }

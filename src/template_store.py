@@ -72,7 +72,7 @@ def _load(path,ident,revision):
     if row is None:return None
     meta=json.loads(row["meta"])
     if meta["schema"]!=SCHEMA or meta["status"] not in ("enabled","validated"):return None
-    return dict(**meta,id=ident,prototype={k:np.asarray(v) for k,v in json.loads(row["prototype"]).items()})
+    return dict(**meta,id=ident,revision=revision,prototype={k:np.asarray(v) for k,v in json.loads(row["prototype"]).items()})
 
 
 def enabled():
