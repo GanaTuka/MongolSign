@@ -117,7 +117,7 @@ Set `MONGOLSIGN_DATA` before startup for an independent study directory. Back it
 
 **A — Visual classification.** Each independent recording contributes one real frame closest to its feature median. All its frames stay together. Prefer a participant-disjoint test and participant-disjoint inner validation folds with all classes represented. Where class coverage prevents this, use stratified folds over distinct recordings and report the fallback. Recording-level results can include the same signer on both sides. Compare RF, scaled SVM and scaled KNN using identical splits and the seed and parameters in `config/models.json`. K is capped by the smallest training fold. Choose the default by inner mean macro F1 with single-recording prediction time as tiebreaker (F1 rounded to four decimals). Refit on development recordings and evaluate each model on the held-out test. Reports include per-class precision/recall/F1, balanced accuracy, macro averages, confusion matrix, validation/test IDs, test predictions, time and artifact size. Retraining after inspecting final results requires a fresh final test set.
 
-**B — Text mining.** The bundled corpus contains 17 development utterances and 85 additional authored everyday examples. Import UTF-8 text, one sentence per line, or CSV with a `text` column. Imported texts persist alongside the development corpus. NFC, lowercase lexical tokens and sentence boundaries preserve Ө, Ү and Ё. The engine counts words, characters, within-word character trigrams, word bigrams and trigrams. It saves tables and a corpus digest. A missing corpus produces empty suggestions. Use a representative licensed corpus for research and record its source and license.
+**B — Text mining.** The expanded corpus includes the original 102 utterances plus licensed read-speech and treebank text. Import UTF-8 text, one sentence per line, or CSV with a `text` column. Imported texts persist alongside the development corpus. NFC, lowercase lexical tokens and sentence boundaries preserve Ө, Ү and Ё. The engine counts words, characters, within-word character trigrams, word bigrams and trigrams. It saves tables and a corpus digest. A missing corpus produces empty suggestions. Use a representative licensed corpus for research and record its source and license.
 
 All correction methods preserve in-vocabulary words and input punctuation. They compare unknown words within bounded Levenshtein distance (default 2, configurable in the text API). Compare raw output, frequency-first candidates, distance-first candidates, character likelihood plus edit distance, and context scoring. Character transitions use add-one smoothing; word context backs off from trigram to bigram to unigram through additive prior mass. Live correction can use available alternative gesture labels at aligned character positions. The text-only benchmark controls that input across methods. Weighted word and character TF-IDF cosine retrieval provides related examples. The rank scores and cosine similarities serve different purposes from spelling accuracy.
 
@@ -171,3 +171,18 @@ Open **Өгөгдөл ба модел**, enable the camera and select a static l
 Inspect the highlighted frame against the reference, add a review note, then press **Баталгаажуулж нэмэх**. The interface selects the participant's Hybrid profile immediately. Try the letter on **Таних**. Use **Нэмэлт загвар бичих** for an independent variation or **Дараагийн үсэг** for the next uncovered class. The duplicate gate compares same-letter, same-signer prototypes and retains the underlying recording when it skips a redundant pose. Its 0.995 similarity cutoff is provisional and affects enrollment only.
 
 Existing recordings can use **Загвар үүсгэх** or the batch workflow. For calibration or final tests, uncheck automatic enrollment, record an independent performance and reserve its role before generating prototypes. Publisher-only General and other participants' personal libraries keep their existing scope.
+
+### Public Mongolian corpus
+
+The application loads 10,728 bundled utterances at startup, including 7,622 speech transcripts and 3,004 reconstructed treebank sentences. The original two TXT files are preserved. The expanded corpus yielded 125,928 tokens and 25,097 unique words. On the same 80 single-edit examples, context CER/WER rose from 0.37%/1.54% to 1.10%/5.09%. The research page shows both benchmark runs. Source licenses, changes and credits appear in [corpus provenance](data/corpus/README.md); the treebank portion requires noncommercial reuse.
+
+Normal startup uses the checked-in UTF-8 files offline. From the repository root:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python -m scripts.compare_corpora
+.venv/bin/python -m scripts.evaluate_text
+.venv/bin/python -m uvicorn app:app --port 8770
+```
+
+To reproduce the source import, additionally install `pyarrow==18.1.0` in the project environment and run `.venv/bin/python -m scripts.import_public_corpus` before the comparison. This step uses curl and network access. Restart the server after replacing the files so it rebuilds the language model. See the [paired results](reports/text-mining.md).

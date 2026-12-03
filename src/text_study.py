@@ -34,6 +34,7 @@ def study(engine,enabled,real,mappings,seed=42):
     held=(ROOT/"data/evaluation/heldout.txt").read_text().splitlines()
     training={tuple(tokens(s)) for s in engine.lines}
     clean=[s for s in held if tuple(tokens(s)) not in training]
+    observed_rng=random.Random(seed)
     rng=random.Random(seed);alphabet="абвгдеёжзийклмноөпрстуүфхцчшщъыьэюя"
     pairs=Counter((a.lower(),b.lower()) for r in real for a,b in r.get("errors",[]) if a and b and a!=b)
     groups={}
@@ -63,7 +64,7 @@ def study(engine,enabled,real,mappings,seed=42):
         add("unsupported",ref,"".join(ch for ch in ref if not WORD.fullmatch(ch) or ch.upper() in enabled))
         observed=[(i,b,n) for i,ch in enumerate(ref) for (a,b),n in pairs.items() if ch.lower()==a]
         if observed:
-            i,b,_=rng.choices(observed,weights=[v[2] for v in observed])[0]
+            i,b,_=observed_rng.choices(observed,weights=[v[2] for v in observed])[0]
             add("simulated_observed_pair",ref,ref[:i]+b+ref[i+1:])
     for r in real:
         if tuple(tokens(r["reference"])) not in training:add("real",r["reference"],r["raw"],r.get("alternatives"))

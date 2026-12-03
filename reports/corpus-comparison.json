@@ -1,0 +1,1097 @@
+{
+  "models": {
+    "Original": {
+      "lines": 102,
+      "tokens": 356,
+      "vocabulary": 196,
+      "digest": "5cf704dc0349e51769c4daf97aa4db6f652b2d690b5aeb9e4f69ebd38e0cc488",
+      "single_edit": {
+        "raw": {
+          "cer": 0.042425014411980023,
+          "wer": 0.23214285714285715,
+          "char_accuracy": 0.95757498558802,
+          "word_accuracy": 0.7678571428571429,
+          "exact": 0,
+          "latency_ms": 0.0004151876055402681,
+          "precision": null,
+          "overcorrection": 0.0
+        },
+        "frequency": {
+          "cer": 0.010871075351183411,
+          "wer": 0.05336309523809524,
+          "char_accuracy": 0.9891289246488166,
+          "word_accuracy": 0.9466369047619048,
+          "exact": 0.75,
+          "latency_ms": 0.020783525178558193,
+          "precision": 1.0,
+          "overcorrection": 0.0
+        },
+        "distance": {
+          "cer": 0.005346995893334566,
+          "wer": 0.02107142857142857,
+          "char_accuracy": 0.9946530041066655,
+          "word_accuracy": 0.9789285714285715,
+          "exact": 0.9,
+          "latency_ms": 0.01920495069498429,
+          "precision": 0.972972972972973,
+          "overcorrection": 0.0
+        },
+        "character": {
+          "cer": 0.005136558182896855,
+          "wer": 0.023571428571428573,
+          "char_accuracy": 0.9948634418171032,
+          "word_accuracy": 0.9764285714285714,
+          "exact": 0.8875,
+          "latency_ms": 0.022728425210516434,
+          "precision": 0.9594594594594594,
+          "overcorrection": 0.0
+        },
+        "context": {
+          "cer": 0.0037476692940079668,
+          "wer": 0.015446428571428571,
+          "char_accuracy": 0.9962523307059921,
+          "word_accuracy": 0.9845535714285715,
+          "exact": 0.925,
+          "latency_ms": 0.020875162226730026,
+          "precision": 1.0,
+          "overcorrection": 0.0
+        },
+        "hybrid": {
+          "cer": 0.0037476692940079668,
+          "wer": 0.015446428571428571,
+          "char_accuracy": 0.9962523307059921,
+          "word_accuracy": 0.9845535714285715,
+          "exact": 0.925,
+          "latency_ms": 0.021505573749891482,
+          "precision": 1.0,
+          "overcorrection": 0.0
+        }
+      },
+      "groups": {
+        "substitution": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.000498200097354129,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.013393851534214714,
+              "wer": 0.060476190476190475,
+              "char_accuracy": 0.9866061484657853,
+              "word_accuracy": 0.9395238095238095,
+              "exact": 0.7,
+              "latency_ms": 0.023781049821991473,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.007334307992202729,
+              "wer": 0.03214285714285714,
+              "char_accuracy": 0.9926656920077973,
+              "word_accuracy": 0.9678571428571429,
+              "exact": 0.85,
+              "latency_ms": 0.01997170184040442,
+              "precision": 0.9444444444444444,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.00918615984405458,
+              "wer": 0.04214285714285714,
+              "char_accuracy": 0.9908138401559454,
+              "word_accuracy": 0.9578571428571429,
+              "exact": 0.8,
+              "latency_ms": 0.022771151270717382,
+              "precision": 0.8888888888888888,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.005482456140350877,
+              "wer": 0.019642857142857142,
+              "char_accuracy": 0.9945175438596491,
+              "word_accuracy": 0.9803571428571428,
+              "exact": 0.9,
+              "latency_ms": 0.02119954879162833,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.005482456140350877,
+              "wer": 0.019642857142857142,
+              "char_accuracy": 0.9945175438596491,
+              "word_accuracy": 0.9803571428571428,
+              "exact": 0.9,
+              "latency_ms": 0.019688498286996037,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "deletion": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.00040299928514286876,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.021841291621360684,
+              "wer": 0.10797619047619048,
+              "char_accuracy": 0.9781587083786393,
+              "word_accuracy": 0.8920238095238096,
+              "exact": 0.5,
+              "latency_ms": 0.018052601080853492,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.014053675581135535,
+              "wer": 0.052142857142857144,
+              "char_accuracy": 0.9859463244188644,
+              "word_accuracy": 0.9478571428571428,
+              "exact": 0.75,
+              "latency_ms": 0.016900601622182876,
+              "precision": 0.9375,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.011360072887532841,
+              "wer": 0.052142857142857144,
+              "char_accuracy": 0.9886399271124672,
+              "word_accuracy": 0.9478571428571428,
+              "exact": 0.75,
+              "latency_ms": 0.023406301625072956,
+              "precision": 0.9375,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.00950822103568099,
+              "wer": 0.04214285714285714,
+              "char_accuracy": 0.9904917789643191,
+              "word_accuracy": 0.9578571428571429,
+              "exact": 0.8,
+              "latency_ms": 0.019355298718437552,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.00950822103568099,
+              "wer": 0.04214285714285714,
+              "char_accuracy": 0.9904917789643191,
+              "word_accuracy": 0.9578571428571429,
+              "exact": 0.8,
+              "latency_ms": 0.01846500235842541,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "insertion": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.0003767498128581792,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.0041245791245791245,
+              "wer": 0.0225,
+              "char_accuracy": 0.9958754208754209,
+              "word_accuracy": 0.9775,
+              "exact": 0.9,
+              "latency_ms": 0.02275340011692606,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.019055351003771648,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.018708849529502913,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.02280475018778816,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.023358697217190638,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "repeat": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.00038280122680589557,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.0041245791245791245,
+              "wer": 0.0225,
+              "char_accuracy": 0.9958754208754209,
+              "word_accuracy": 0.9775,
+              "exact": 0.9,
+              "latency_ms": 0.018547049694461748,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.020892148313578218,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.026027398416772485,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.020141051209066063,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 0.024510097136953846,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "unsupported": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.13236333084597965,
+              "wer": 0.5152380952380953,
+              "char_accuracy": 0.8676366691540204,
+              "word_accuracy": 0.4847619047619048,
+              "exact": 0.05,
+              "latency_ms": 0.00040059967432171106,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.10708906174003056,
+              "wer": 0.32857142857142857,
+              "char_accuracy": 0.8929109382599695,
+              "word_accuracy": 0.6714285714285714,
+              "exact": 0.15,
+              "latency_ms": 0.029961000836919993,
+              "precision": 0.8888888888888888,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.0867411760945443,
+              "wer": 0.22976190476190475,
+              "char_accuracy": 0.9132588239054558,
+              "word_accuracy": 0.7702380952380953,
+              "exact": 0.3,
+              "latency_ms": 0.027861900889547542,
+              "precision": 0.96,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.0867411760945443,
+              "wer": 0.22976190476190475,
+              "char_accuracy": 0.9132588239054558,
+              "word_accuracy": 0.7702380952380953,
+              "exact": 0.3,
+              "latency_ms": 0.028062849742127582,
+              "precision": 0.96,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.08821176432983842,
+              "wer": 0.23809523809523808,
+              "char_accuracy": 0.9117882356701615,
+              "word_accuracy": 0.7619047619047619,
+              "exact": 0.3,
+              "latency_ms": 0.033577397698536515,
+              "precision": 0.9583333333333334,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.08821176432983842,
+              "wer": 0.23809523809523808,
+              "char_accuracy": 0.9117882356701615,
+              "word_accuracy": 0.7619047619047619,
+              "exact": 0.3,
+              "latency_ms": 2.6515582008869387,
+              "precision": 0.9583333333333334,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "simulated_observed_pair": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.39595238095238094,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.604047619047619,
+              "exact": 0,
+              "latency_ms": 0.00040945233195088804,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.03332942617668591,
+              "wer": 0.34595238095238096,
+              "char_accuracy": 0.9666705738233141,
+              "word_accuracy": 0.6540476190476191,
+              "exact": 0.2,
+              "latency_ms": 0.016629249148536474,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.031716522950879456,
+              "wer": 0.3376190476190476,
+              "char_accuracy": 0.9682834770491205,
+              "word_accuracy": 0.6623809523809524,
+              "exact": 0.25,
+              "latency_ms": 0.014072101475903764,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.031716522950879456,
+              "wer": 0.3376190476190476,
+              "char_accuracy": 0.9682834770491205,
+              "word_accuracy": 0.6623809523809524,
+              "exact": 0.25,
+              "latency_ms": 0.04311494994908571,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.031716522950879456,
+              "wer": 0.3376190476190476,
+              "char_accuracy": 0.9682834770491205,
+              "word_accuracy": 0.6623809523809524,
+              "exact": 0.25,
+              "latency_ms": 0.014520249533234164,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.031716522950879456,
+              "wer": 0.3376190476190476,
+              "char_accuracy": 0.9682834770491205,
+              "word_accuracy": 0.6623809523809524,
+              "exact": 0.25,
+              "latency_ms": 0.014130798808764666,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "real": {
+          "n": 21,
+          "metrics": {
+            "raw": {
+              "cer": 0.4744897959183674,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5255102040816326,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.0002926667331762257,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.4744897959183674,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5255102040816326,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.007533855664189018,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.467687074829932,
+              "wer": 0.6190476190476191,
+              "char_accuracy": 0.532312925170068,
+              "word_accuracy": 0.38095238095238093,
+              "exact": 0.3333333333333333,
+              "latency_ms": 0.0043786664415771765,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.467687074829932,
+              "wer": 0.6190476190476191,
+              "char_accuracy": 0.532312925170068,
+              "word_accuracy": 0.38095238095238093,
+              "exact": 0.3333333333333333,
+              "latency_ms": 0.01031547366264498,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.467687074829932,
+              "wer": 0.6190476190476191,
+              "char_accuracy": 0.532312925170068,
+              "word_accuracy": 0.38095238095238093,
+              "exact": 0.3333333333333333,
+              "latency_ms": 0.004582332275320022,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.467687074829932,
+              "wer": 0.6190476190476191,
+              "char_accuracy": 0.532312925170068,
+              "word_accuracy": 0.38095238095238093,
+              "exact": 0.3333333333333333,
+              "latency_ms": 0.00979162065223569,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        }
+      },
+      "autocomplete": {
+        "n": 90,
+        "top1": 0.5111111111111111,
+        "top3": 0.6555555555555556,
+        "top5": 0.8,
+        "mrr": 0.6111111111111112,
+        "saved_actions": 221
+      },
+      "next_word": {
+        "n": 70,
+        "top1": 0.37142857142857144,
+        "top3": 0.4857142857142857,
+        "top5": 0.5,
+        "mrr": 0.4226190476190476
+      },
+      "coverage": 0.9555555555555556,
+      "live_ms": {
+        "n": 80,
+        "median": 0.7303040038095787,
+        "p95": 0.9887159976642579
+      }
+    },
+    "Expanded": {
+      "lines": 10728,
+      "tokens": 125928,
+      "vocabulary": 25097,
+      "digest": "4d3d1d0a8e9b5c3b50f817a64b733bc02a7b422c155b3b0bdd799126c052b16d",
+      "single_edit": {
+        "raw": {
+          "cer": 0.042425014411980023,
+          "wer": 0.23214285714285715,
+          "char_accuracy": 0.95757498558802,
+          "word_accuracy": 0.7678571428571429,
+          "exact": 0,
+          "latency_ms": 0.0007495880709029734,
+          "precision": null,
+          "overcorrection": 0.0
+        },
+        "frequency": {
+          "cer": 0.023283400821365898,
+          "wer": 0.10702380952380952,
+          "char_accuracy": 0.9767165991786341,
+          "word_accuracy": 0.8929761904761905,
+          "exact": 0.5125,
+          "latency_ms": 1.2545490870252252,
+          "precision": 0.8541666666666666,
+          "overcorrection": 0.0
+        },
+        "distance": {
+          "cer": 0.009169469274885027,
+          "wer": 0.03919642857142857,
+          "char_accuracy": 0.990830530725115,
+          "word_accuracy": 0.9608035714285714,
+          "exact": 0.825,
+          "latency_ms": 1.215157025217195,
+          "precision": 0.9295774647887324,
+          "overcorrection": 0.0
+        },
+        "character": {
+          "cer": 0.009710475145188564,
+          "wer": 0.043988095238095236,
+          "char_accuracy": 0.9902895248548115,
+          "word_accuracy": 0.9560119047619048,
+          "exact": 0.8125,
+          "latency_ms": 1.2237849001394352,
+          "precision": 0.9420289855072463,
+          "overcorrection": 0.0
+        },
+        "context": {
+          "cer": 0.01104170410141752,
+          "wer": 0.050863095238095235,
+          "char_accuracy": 0.9889582958985825,
+          "word_accuracy": 0.9491369047619047,
+          "exact": 0.7875,
+          "latency_ms": 1.247536400478566,
+          "precision": 0.9692307692307692,
+          "overcorrection": 0.0
+        },
+        "hybrid": {
+          "cer": 0.01104170410141752,
+          "wer": 0.050863095238095235,
+          "char_accuracy": 0.9889582958985825,
+          "word_accuracy": 0.9491369047619047,
+          "exact": 0.7875,
+          "latency_ms": 1.232839949625486,
+          "precision": 0.9692307692307692,
+          "overcorrection": 0.0
+        }
+      },
+      "groups": {
+        "substitution": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.0012504002370405942,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.020118368360768756,
+              "wer": 0.0963095238095238,
+              "char_accuracy": 0.9798816316392313,
+              "word_accuracy": 0.9036904761904762,
+              "exact": 0.55,
+              "latency_ms": 1.395359596790513,
+              "precision": 0.8461538461538461,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.005482456140350877,
+              "wer": 0.019642857142857142,
+              "char_accuracy": 0.9945175438596491,
+              "word_accuracy": 0.9803571428571428,
+              "exact": 0.9,
+              "latency_ms": 1.267655250558164,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.00720659407138536,
+              "wer": 0.03214285714285714,
+              "char_accuracy": 0.9927934059286146,
+              "word_accuracy": 0.9678571428571429,
+              "exact": 0.85,
+              "latency_ms": 1.2689269991824403,
+              "precision": 0.9444444444444444,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.00720659407138536,
+              "wer": 0.03214285714285714,
+              "char_accuracy": 0.9927934059286146,
+              "word_accuracy": 0.9678571428571429,
+              "exact": 0.85,
+              "latency_ms": 1.271501951123355,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.00720659407138536,
+              "wer": 0.03214285714285714,
+              "char_accuracy": 0.9927934059286146,
+              "word_accuracy": 0.9678571428571429,
+              "exact": 0.85,
+              "latency_ms": 1.275948900001822,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "deletion": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.0006036018021404743,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.03915186626383188,
+              "wer": 0.19047619047619047,
+              "char_accuracy": 0.9608481337361682,
+              "word_accuracy": 0.8095238095238095,
+              "exact": 0.15,
+              "latency_ms": 0.867799150000792,
+              "precision": 0.6,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.028922693686461956,
+              "wer": 0.12714285714285714,
+              "char_accuracy": 0.9710773063135381,
+              "word_accuracy": 0.8728571428571429,
+              "exact": 0.45,
+              "latency_ms": 0.8534239983418956,
+              "precision": 0.6923076923076923,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.026873401747464137,
+              "wer": 0.13130952380952382,
+              "char_accuracy": 0.9731265982525359,
+              "word_accuracy": 0.8686904761904762,
+              "exact": 0.45,
+              "latency_ms": 0.8858491491992027,
+              "precision": 0.8181818181818182,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.030412603286665674,
+              "wer": 0.1463095238095238,
+              "char_accuracy": 0.9695873967133344,
+              "word_accuracy": 0.8536904761904762,
+              "exact": 0.4,
+              "latency_ms": 0.925598650064785,
+              "precision": 0.8,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.030412603286665674,
+              "wer": 0.1463095238095238,
+              "char_accuracy": 0.9695873967133344,
+              "word_accuracy": 0.8536904761904762,
+              "exact": 0.4,
+              "latency_ms": 0.8891078490705695,
+              "precision": 0.8,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "insertion": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.0005419009539764374,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.013092224569919084,
+              "wer": 0.06297619047619048,
+              "char_accuracy": 0.9869077754300809,
+              "word_accuracy": 0.9370238095238095,
+              "exact": 0.7,
+              "latency_ms": 1.3865270986570977,
+              "precision": 0.9333333333333333,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 1.3746497017564252,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.0,
+              "wer": 0.0,
+              "char_accuracy": 1.0,
+              "word_accuracy": 1.0,
+              "exact": 1,
+              "latency_ms": 1.3536898011807352,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.004166666666666667,
+              "wer": 0.0125,
+              "char_accuracy": 0.9958333333333333,
+              "word_accuracy": 0.9875,
+              "exact": 0.95,
+              "latency_ms": 1.3830462499754503,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.004166666666666667,
+              "wer": 0.0125,
+              "char_accuracy": 0.9958333333333333,
+              "word_accuracy": 0.9875,
+              "exact": 0.95,
+              "latency_ms": 1.3931512985436711,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "repeat": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.23214285714285715,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.7678571428571429,
+              "exact": 0,
+              "latency_ms": 0.0006024492904543877,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.02077114409094387,
+              "wer": 0.07833333333333334,
+              "char_accuracy": 0.9792288559090562,
+              "word_accuracy": 0.9216666666666666,
+              "exact": 0.65,
+              "latency_ms": 1.368510502652498,
+              "precision": 0.8666666666666667,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.0022727272727272726,
+              "wer": 0.01,
+              "char_accuracy": 0.9977272727272727,
+              "word_accuracy": 0.99,
+              "exact": 0.95,
+              "latency_ms": 1.3648991502122954,
+              "precision": 0.95,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.0047619047619047615,
+              "wer": 0.0125,
+              "char_accuracy": 0.9952380952380953,
+              "word_accuracy": 0.9875,
+              "exact": 0.95,
+              "latency_ms": 1.3866736509953626,
+              "precision": 0.95,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.0023809523809523807,
+              "wer": 0.0125,
+              "char_accuracy": 0.9976190476190476,
+              "word_accuracy": 0.9875,
+              "exact": 0.95,
+              "latency_ms": 1.409998750750674,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.0023809523809523807,
+              "wer": 0.0125,
+              "char_accuracy": 0.9976190476190476,
+              "word_accuracy": 0.9875,
+              "exact": 0.95,
+              "latency_ms": 1.3731517508858815,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "unsupported": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.13236333084597965,
+              "wer": 0.5152380952380953,
+              "char_accuracy": 0.8676366691540204,
+              "word_accuracy": 0.4847619047619048,
+              "exact": 0.05,
+              "latency_ms": 0.0008107999747153372,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.12366935299344621,
+              "wer": 0.37726190476190474,
+              "char_accuracy": 0.8763306470065538,
+              "word_accuracy": 0.6227380952380952,
+              "exact": 0.1,
+              "latency_ms": 2.1288541989633814,
+              "precision": 0.6875,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.10764850127266744,
+              "wer": 0.2702380952380952,
+              "char_accuracy": 0.8923514987273325,
+              "word_accuracy": 0.7297619047619047,
+              "exact": 0.25,
+              "latency_ms": 2.1114026523719076,
+              "precision": 0.6896551724137931,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.1126532890300643,
+              "wer": 0.3327380952380952,
+              "char_accuracy": 0.8873467109699357,
+              "word_accuracy": 0.6672619047619047,
+              "exact": 0.15,
+              "latency_ms": 2.1378578996518627,
+              "precision": 0.75,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.11880287901566748,
+              "wer": 0.37976190476190474,
+              "char_accuracy": 0.8811971209843326,
+              "word_accuracy": 0.6202380952380953,
+              "exact": 0.1,
+              "latency_ms": 2.189465302217286,
+              "precision": 0.75,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.11880287901566748,
+              "wer": 0.37976190476190474,
+              "char_accuracy": 0.8811971209843326,
+              "word_accuracy": 0.6202380952380953,
+              "exact": 0.1,
+              "latency_ms": 2.21292750138673,
+              "precision": 0.75,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "simulated_observed_pair": {
+          "n": 20,
+          "metrics": {
+            "raw": {
+              "cer": 0.042425014411980023,
+              "wer": 0.39595238095238094,
+              "char_accuracy": 0.95757498558802,
+              "word_accuracy": 0.604047619047619,
+              "exact": 0,
+              "latency_ms": 0.0006385984306689352,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.034800014411980024,
+              "wer": 0.3542857142857143,
+              "char_accuracy": 0.96519998558802,
+              "word_accuracy": 0.6457142857142857,
+              "exact": 0.15,
+              "latency_ms": 1.205910198041238,
+              "precision": 0.75,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.03494232940249236,
+              "wer": 0.34595238095238096,
+              "char_accuracy": 0.9650576705975077,
+              "word_accuracy": 0.6540476190476191,
+              "exact": 0.2,
+              "latency_ms": 1.199814848951064,
+              "precision": 0.8,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.03494232940249236,
+              "wer": 0.34595238095238096,
+              "char_accuracy": 0.9650576705975077,
+              "word_accuracy": 0.6540476190476191,
+              "exact": 0.2,
+              "latency_ms": 1.2104819994419813,
+              "precision": 0.8,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.03641291763778648,
+              "wer": 0.3542857142857143,
+              "char_accuracy": 0.9635870823622136,
+              "word_accuracy": 0.6457142857142857,
+              "exact": 0.15,
+              "latency_ms": 1.2477368996769655,
+              "precision": 0.6,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.03641291763778648,
+              "wer": 0.3542857142857143,
+              "char_accuracy": 0.9635870823622136,
+              "word_accuracy": 0.6457142857142857,
+              "exact": 0.15,
+              "latency_ms": 1.2359583495708648,
+              "precision": 0.6,
+              "overcorrection": 0.0
+            }
+          }
+        },
+        "real": {
+          "n": 21,
+          "metrics": {
+            "raw": {
+              "cer": 0.4744897959183674,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5255102040816326,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.0003376175993166509,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "frequency": {
+              "cer": 0.4744897959183674,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5255102040816326,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.3220303811498785,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "distance": {
+              "cer": 0.46938775510204084,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5306122448979592,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.31681561986694023,
+              "precision": 0.0,
+              "overcorrection": 0.0
+            },
+            "character": {
+              "cer": 0.46938775510204084,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5306122448979592,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.31728266774388475,
+              "precision": 0.0,
+              "overcorrection": 0.0
+            },
+            "context": {
+              "cer": 0.4744897959183674,
+              "wer": 0.6428571428571429,
+              "char_accuracy": 0.5255102040816326,
+              "word_accuracy": 0.35714285714285715,
+              "exact": 0.2857142857142857,
+              "latency_ms": 0.31516637924748164,
+              "precision": null,
+              "overcorrection": 0.0
+            },
+            "hybrid": {
+              "cer": 0.467687074829932,
+              "wer": 0.6190476190476191,
+              "char_accuracy": 0.532312925170068,
+              "word_accuracy": 0.38095238095238093,
+              "exact": 0.3333333333333333,
+              "latency_ms": 0.36810776232630904,
+              "precision": 1.0,
+              "overcorrection": 0.0
+            }
+          }
+        }
+      },
+      "autocomplete": {
+        "n": 90,
+        "top1": 0.3111111111111111,
+        "top3": 0.5,
+        "top5": 0.5888888888888889,
+        "mrr": 0.41574074074074074,
+        "saved_actions": 174
+      },
+      "next_word": {
+        "n": 70,
+        "top1": 0.15714285714285714,
+        "top3": 0.2714285714285714,
+        "top5": 0.2714285714285714,
+        "mrr": 0.20714285714285713
+      },
+      "coverage": 1.0,
+      "live_ms": {
+        "n": 80,
+        "median": 3.0135644992697053,
+        "p95": 3.624232005677186
+      }
+    }
+  },
+  "cases_sha256": "8aee391976b22e32ad07903658b8e29cd3d733ada1e7089c7ad80520cc34c99f"
+}

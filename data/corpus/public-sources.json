@@ -1,0 +1,117 @@
+{
+  "speech": {
+    "url": "https://huggingface.co/datasets/Blgn94/mongolian-stt-dataset",
+    "revision": "d10e5263dbe46c5007d080d5cc39d657a8b193c7",
+    "license": "CC-BY-4.0",
+    "attribution": "Blgn94; Common Voice, FLEURS and MBSpeech as credited in the upstream dataset card",
+    "counts": {
+      "examined": 20922,
+      "filtered": 71,
+      "duplicate": 13229,
+      "retained": 7622
+    },
+    "ranges": [
+      {
+        "source": "train shard 0, group 0, fleurs",
+        "first_line": 1,
+        "last_line": 779
+      },
+      {
+        "source": "train shard 0, group 0, mbspeech",
+        "first_line": 780,
+        "last_line": 1711
+      },
+      {
+        "source": "train shard 1, group 0, commonvoice",
+        "first_line": 1712,
+        "last_line": 3440
+      },
+      {
+        "source": "train shard 2, group 0, commonvoice",
+        "first_line": 3441,
+        "last_line": 4786
+      },
+      {
+        "source": "train shard 3, group 0, commonvoice",
+        "first_line": 4787,
+        "last_line": 5687
+      },
+      {
+        "source": "train shard 4, group 0, commonvoice",
+        "first_line": 5688,
+        "last_line": 6388
+      },
+      {
+        "source": "train shard 5, group 0, commonvoice",
+        "first_line": 6389,
+        "last_line": 6843
+      },
+      {
+        "source": "train shard 6, group 0, commonvoice",
+        "first_line": 6844,
+        "last_line": 7164
+      },
+      {
+        "source": "train shard 7, group 0, commonvoice",
+        "first_line": 7165,
+        "last_line": 7295
+      },
+      {
+        "source": "train shard 8, group 0, commonvoice",
+        "first_line": 7296,
+        "last_line": 7383
+      },
+      {
+        "source": "train shard 9, group 0, commonvoice",
+        "first_line": 7384,
+        "last_line": 7506
+      },
+      {
+        "source": "train shard 10, group 0, commonvoice",
+        "first_line": 7507,
+        "last_line": 7622
+      }
+    ],
+    "sha256": "e8d4d15dfc728bf46b07d9ae560a58d197c9405239c16daf3e99ef2eb7b1a4b8"
+  },
+  "treebank": {
+    "url": "https://doi.org/10.17632/7xpzh9fv8f.3",
+    "license": "CC-BY-NC-3.0",
+    "attribution": "Altangerel Chagnaa and Oyundari Nyamdavaa, Mongolian treebank, version 3",
+    "files": {
+      "Mongolian Cyrillic Literary Text_v3.tbf": "3995aad9db44f5314404d491f9c66e378d91c2481a1c9347ae8bd40b3aa21618",
+      "Mongolian Cyrillic Newspaper Text_v3.tbf": "9b55b55d37f7197d9eb860fe8949596d325fbcabed60fa5e010682a83ef85702",
+      "Mongolian Cyrillic Official Text_v3.tbf": "63226d9dc97d50d4356ef2eac8efbd7cee5a7ca294075d8d5a520ac9303c93b2",
+      "Mongolian Cyrillic Scientific Text_v3.tbf": "74747f00343562faae0acea07583a1c2a2282de9698ea3e70fbac1fd1fa0fa69"
+    },
+    "counts": {
+      "examined": 4809,
+      "filtered": 1715,
+      "duplicate": 90,
+      "retained": 3004
+    },
+    "ranges": [
+      {
+        "source": "Mongolian Cyrillic Literary Text_v3.tbf",
+        "first_line": 1,
+        "last_line": 1210
+      },
+      {
+        "source": "Mongolian Cyrillic Newspaper Text_v3.tbf",
+        "first_line": 1211,
+        "last_line": 2199
+      },
+      {
+        "source": "Mongolian Cyrillic Official Text_v3.tbf",
+        "first_line": 2200,
+        "last_line": 2287
+      },
+      {
+        "source": "Mongolian Cyrillic Scientific Text_v3.tbf",
+        "first_line": 2288,
+        "last_line": 3004
+      }
+    ],
+    "sha256": "e8608a8eb519c9271785bdcbe649b1be23f45a9ab87e9ca67f80b9006be61125"
+  }
+}

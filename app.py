@@ -196,9 +196,19 @@ async def reference(label:str,request:Request):
     return {"asset":"/media/"+name}
 
 
+@app.get("/api/corpus/comparison")
+def corpus_comparison():
+    path=ROOT/"reports/corpus-comparison.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 @app.get("/api/corpus")
-def corpus_stats():
-    return engine.artifact()
+def corpus_stats(compact:bool=False):
+    result=engine.artifact()
+    if compact:
+        for key,table in list(result.items()):
+            if isinstance(table,dict):result[key]=dict(Counter(table).most_common(35))
+    return result
 
 
 @app.post("/api/corpus")
@@ -348,6 +358,10 @@ def finish(key:str,t:Text):
 
 @app.get("/api/text-study")
 def text_study():
+    return run_text_study(engine)
+
+
+def run_text_study(language):
     real=[]
     for r in storage.events("evaluation"):
         if r.get("source")=="real":
@@ -358,7 +372,7 @@ def text_study():
             real.append(dict(reference=s["intended"],raw=s["raw"],alternatives={int(k):v for k,v in s.get("alternatives",{}).items()},
                              errors=aligned(s["intended"],s["raw"])))
     enabled={t["label"] for t in template_store.enabled() if t["kind"]=="static"}
-    return study(engine,enabled,real,abbreviations())
+    return study(language,enabled,real,abbreviations())
 
 
 @app.get("/api/research")

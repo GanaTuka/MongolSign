@@ -5,6 +5,10 @@ import json
 import math
 import re
 import unicodedata
+from bisect import bisect_left
+from heapq import nlargest
+from rapidfuzz import process
+from rapidfuzz.distance import Levenshtein
 from collections import Counter, defaultdict
 from pathlib import Path
 from time import perf_counter
@@ -94,14 +98,17 @@ class Language:
         self.tri_context=Counter()
         for (a,b),n in self.bi.items(): self.big_context[a]+=n
         for (a,b,c),n in self.tri.items(): self.tri_context[a,b]+=n
-        self.by_length=defaultdict(list)
         self.total_words=self.words.total()
-        for w in self.words: self.by_length[len(w)].append(w)
+        self.lexicon=sorted(self.words)
+        self.char_scores={w:self.char_score(w) for w in self.words}
+        self.followers=defaultdict(set)
+        for a,b in self.bi:self.followers[a].add(b)
+        self.common=sorted(self.words,key=lambda w:(self.words[w],w),reverse=True)[:5]
         self.indices=[]
         if self.lines:
             for vectorizer in (TfidfVectorizer(tokenizer=tokens,token_pattern=None),
                                TfidfVectorizer(analyzer="char",ngram_range=(1,4))):
-                self.indices.append((vectorizer,vectorizer.fit_transform(self.lines)))
+                self.indices.append((vectorizer,vectorizer.fit_transform(self.lines).T.tocsr()))
 
     def char_score(self,w):
         padded="^^"+w+"$"
@@ -134,16 +141,12 @@ class Language:
             chosen=w
             if method!="raw" and w not in self.words and len(w)>=3:
                 choices=[]
-                nearby=(v for length in range(max(1,len(w)-limit),len(w)+limit+1)
-                        for v in self.by_length.get(length,()))
-                for v in nearby:
+                for v,d,_ in process.extract_iter(w,self.lexicon,scorer=Levenshtein.distance,score_cutoff=limit):
                     n=self.words[v]
-                    d=distance(w,v)
-                    if d>limit: continue
                     if method=="frequency": score=math.log1p(n)
                     elif method=="distance": score=-d+.001*math.log1p(n)
                     else:
-                        score=-WEIGHTS["edit"]*d+WEIGHTS["frequency"]*math.log1p(n)+WEIGHTS["character"]*self.char_score(v)
+                        score=-WEIGHTS["edit"]*d+WEIGHTS["frequency"]*math.log1p(n)+WEIGHTS["character"]*self.char_scores[v]
                         if method in ("context","hybrid"):
                             score+=WEIGHTS["context"]*math.log(self.context(history,v))
                         if method=="hybrid" and alternatives:
@@ -171,22 +174,24 @@ class Language:
         match=re.search(WORD.pattern+r"$",text,re.I)
         if not match:return []
         prefix=match.group().lower();history=tokens(text[:match.start()])
-        candidates=((.4*math.log1p(n)+.3*self.char_score(w)+.8*math.log(self.context(history,w)),w)
-                    for w,n in self.words.items() if w.startswith(prefix) and w!=prefix)
-        return [w for _,w in sorted(candidates,reverse=True)[:5]]
+        candidates=((.4*math.log1p(self.words[w])+.3*self.char_scores[w]+.8*math.log(self.context(history,w)),w)
+                    for w in self.lexicon[bisect_left(self.lexicon,prefix):bisect_left(self.lexicon,prefix+chr(0x10ffff))] if w!=prefix)
+        return [w for _,w in nlargest(5,candidates)]
 
     def next_words(self,history):
-        return sorted(self.words,key=lambda w:(self.tri[(*history[-2:],w)] if len(history)>=2 else 0,
+        pool=set(self.common) | (self.followers.get(history[-1],set()) if history else set())
+        return sorted(pool,key=lambda w:(self.tri[(*history[-2:],w)] if len(history)>=2 else 0,
                       self.bi[history[-1],w] if history else 0,self.words[w],w),reverse=True)[:5]
 
     def analyze(self,text,limit=2,alternatives=None):
         start=perf_counter()
         corrected=self.correct(text,"hybrid",limit=limit,alternatives=alternatives)
         h=tokens(corrected)
-        ranked=sorted(((self.context(h,w),w) for w in self.words),reverse=True)[:5]
+        pool=set(self.common) | (self.followers.get(h[-1],set()) if h else set())
+        ranked=nlargest(5,((self.context(h,w),w) for w in pool))
         related=[]
         if self.indices and h:
-            scores=sum(cosine_similarity(v.transform([text]),matrix)[0] for v,matrix in self.indices)/2
+            scores=sum((v.transform([text]) @ matrix).toarray()[0] for v,matrix in self.indices)/2
             related=[(self.lines[i],float(scores[i])) for i in scores.argsort()[::-1][:3] if scores[i]>0]
         return dict(raw=text,corrected=corrected,completion=self.complete(text),next_words=self.next_words(h) if text and not WORD.match(text[-1]) else [],suggestions=[(w,s) for s,w in ranked],related=related,
                     latency_ms=(perf_counter()-start)*1000,corpus=self.digest)

@@ -68,7 +68,7 @@ async function refresh(){
   options('calLabel',labels.filter(l=>state.cards[l].kind==='static'))
   options('sessions',[...new Set(state.recordings.map(r=>r.session_id))])
   $('corpusStats').textContent=state.corpus.lines+' мөр · '+state.corpus.words+' ялгаатай үг'
-  const stats=await api('corpus')
+  const stats=await api('corpus?compact=true')
   $('frequencies').textContent=Object.entries(stats).filter(([,v])=>typeof v==='object').map(([k,v])=>k+' · '+Object.entries(v).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([w,n])=>w+' ('+n+')').join(', ')).join('\n')
   history=await api('research');filterCards();collectCard();recordList()
 }
@@ -375,8 +375,13 @@ function plot(parent,title,traces){
     colorway:['#177667','#db9438','#497eb0','#7363a6','#884e64']},{responsive:true,displaylogo:false})
 }
 async function studyDashboard(){
-  const [r,c]=await Promise.all([api('text-study'),api('corpus')]),box=$('studyPlots')
+  const [r,c,comparison]=await Promise.all([api('text-study'),api('corpus?compact=true'),api('corpus/comparison')]),box=$('studyPlots')
   box.replaceChildren(el('h2','Монгол текстийн туршилт'),el('p',c.lines+' мөр · '+c.tokens+' үг · '+c.unique_words+' ялгаатай үг · Жишгийн үгийн хамралт '+(100*r.vocabulary_coverage).toFixed(1)+'%'))
+  if(comparison.models){
+    box.append(el('h3','Ижил жишгээр харьцуулсан корпус · нэг тэмдэгтийн алдаа'))
+    table(box,['Корпус','Өгүүлбэр','Хам сэдэв CER','WER','Гүйцээлт Top 1/3/5','Дараагийн үг Top 1/3/5','Шууд санал · медиан мс'],
+      Object.entries(comparison.models).map(([label,m])=>[label,m.lines,...['cer','wer'].map(k=>m.single_edit.context[k].toFixed(3)),...[m.autocomplete,m.next_word].map(v=>[1,3,5].map(k=>(100*v['top'+k]).toFixed(1)+'%').join(' / ')),m.live_ms.median.toFixed(2)]))
+  }
   for(const [key,title,n] of [['vocabulary','Түгээмэл 20 үг',20],['characters','Үсгийн давтамж',35],['bigrams','Хоёр үгийн холбоо',10],['trigrams','Гурван үгийн холбоо',10]]){
     const entries=Object.entries(c[key]).sort((a,b)=>b[1]-a[1]).slice(0,n)
     plot(box,title,[{type:'bar',x:entries.map(x=>x[0]),y:entries.map(x=>x[1])}])
