@@ -5,7 +5,7 @@ from uuid import uuid4
 import cv2
 import numpy as np
 from . import storage
-from .templates import SCHEMA, CFG, sequence, descriptor
+from .templates import SCHEMA, CFG, sequence, descriptor, compare
 from .vision import detect, ROOT
 
 ALPHABET=json.loads((ROOT/"config/alphabet.json").read_text())
@@ -64,13 +64,27 @@ def save(meta,frames,ident=None,*,expected_revision=None,create_only=False):
             if role and role[0]!="enroll":raise ValueError("Бичлэгийг үнэлгээнд нөөцөлсөн.")
             duplicate=c.execute("SELECT id FROM prototypes WHERE json_extract(meta,'$.recording_id')=? AND id!=?",(rid,ident)).fetchone()
             if duplicate:raise ValueError("Prototype already exists for recording")
+            proto={k:np.asarray(v) for k,v in item["prototype"].items()}
+            nearest=None
+            for prior in c.execute("""SELECT id,prototype FROM prototypes WHERE id!=?
+                    AND json_extract(meta,'$.label')=? AND json_extract(meta,'$.hands')=?
+                    AND json_extract(meta,'$.signer')=? AND json_extract(meta,'$.schema')=?
+                    AND json_extract(meta,'$.kind')='static' AND json_extract(meta,'$.status')!='needs_improvement'""",
+                    (ident,meta["label"],meta["hands"],meta.get("signer",""),SCHEMA)):
+                score,_=compare(proto,{k:np.asarray(v) for k,v in json.loads(prior["prototype"]).items()},False)
+                if nearest is None or score>nearest["score"]:nearest=dict(id=prior["id"],score=score)
+            if nearest and nearest["score"]>=CFG["duplicate_pose_similarity"]:
+                raise ValueError("Өмнөх байрлалтай бараг ижил · "+nearest["id"]+" · "+format(nearest["score"],".3f")+". Бичлэг хадгалагдсан.")
+            meta["nearest_same_signer"]=nearest
+            c.execute("INSERT OR IGNORE INTO recording_roles VALUES(?,'enroll')",(rid,))
         if expected_revision and not c.execute("SELECT 1 FROM prototypes WHERE id=? AND revision=?",(ident,expected_revision)).fetchone():
             raise ValueError("Prototype changed during rebuild")
         if create_only and c.execute("SELECT 1 FROM prototypes WHERE id=?",(ident,)).fetchone():
             raise ValueError("Prototype already installed")
+        revision=uuid4().hex
         c.execute("INSERT OR REPLACE INTO prototypes VALUES(?,?,?,?,?)",
-                  (ident,json.dumps(meta),json.dumps(frames),json.dumps(item["prototype"]),uuid4().hex))
-    return dict(id=ident,**meta)
+                  (ident,json.dumps(meta),json.dumps(frames),json.dumps(item["prototype"]),revision))
+    return dict(id=ident,revision=revision,**meta)
 
 
 def catalog():
@@ -130,18 +144,22 @@ def from_recording(rid):
         try:
             t=datetime.fromisoformat(row["timestamp"]).timestamp()
             hands=json.loads(row["original"])
-            descriptor(hands)
-            if len(hands)!=row["hand_count"] or row["quality_status"]!="accepted":raise ValueError()
+            current=descriptor(hands)
+            if len(hands)!=row["hand_count"] or len(hands)!=ALPHABET[rows[0]["label"]]["hands"] or row["quality_status"]!="accepted":raise ValueError()
         except (ValueError,TypeError,KeyError):
             if runs[-1]:runs.append([])
             continue
         if runs[-1]:
             prev=runs[-1][-1]
-            if not 0<t-prev["t"]<=CFG["max_gap"] or sorted(h["side"] for h in hands)!=sorted(h["side"] for h in prev["hands"]):
+            moved=(np.sqrt(np.mean((current["shape"]-anchor["shape"])**2))>CFG["pose_jitter"]
+                   or np.linalg.norm(current["wrist"]-anchor["wrist"])/anchor["scale"].mean()>CFG["static_wrist_jitter"])
+            if moved or not 0<t-prev["t"]<=CFG["max_gap"] or sorted(h["side"] for h in hands)!=sorted(h["side"] for h in prev["hands"]):
                 runs.append([])
+        if not runs[-1]:anchor=current
         runs[-1].append(dict(t=t,hands=hands))
-    frames=max(runs,key=len)
-    if not frames:raise ValueError("Чанартай кадр дутуу.")
+    admissible=[run for run in runs if len(run)>=CFG["min_frames"] and CFG["min_seconds"]<=run[-1]["t"]-run[0]["t"]<=CFG["max_seconds"]]
+    frames=max(admissible,key=len,default=[])
+    if len(frames)<CFG["min_frames"]:raise ValueError("Тогтвортой кадр дутуу. Бугуй болон хуруугаа кадрт бүрэн багтааж, нэг байрлалд барина уу.")
     origin=frames[0]["t"]
     for f in frames:f["t"]-=origin
     r=rows[0]

@@ -135,6 +135,7 @@ class Frame(BaseModel):
 
 
 class Recording(BaseModel):
+    enrollment:bool=False
     recording_id:str|None=Field(default=None,pattern=r"^[0-9a-f]{32}$")
     participant:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
     session:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
@@ -144,7 +145,8 @@ class Recording(BaseModel):
 
 @app.post("/api/recordings")
 def save_recording(r:Recording):
-    return storage.record(r.participant,r.session,r.label,[f.model_dump(mode="json") for f in r.frames],r.recording_id)
+    if r.enrollment and r.label=="unknown":raise ValueError("Статик үсэг сонгоно уу.")
+    return storage.record(r.participant,r.session,r.label,[f.model_dump(mode="json") for f in r.frames],r.recording_id,r.enrollment)
 
 
 @app.get("/api/recordings/{rid}")

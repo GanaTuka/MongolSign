@@ -88,7 +88,7 @@ def sequence(frames,count,kind,*,max_gap=None):
     else:
         grid=np.linspace(t[0],t[-1],CFG["resample"])
         proto={k:np.stack([np.interp(grid,t,v[:,j]) for j in range(v.shape[1])],axis=1) for k,v in d.items()}
-    return proto,dict(usable=len(valid),rejected=rejected,motion=float(movement),duration=float(t[-1]-t[0]))
+    return proto,dict(**({"representative_index":idx[center],"stable_frames":n} if kind=="static" else {}),usable=len(valid),rejected=rejected,motion=float(movement),duration=float(t[-1]-t[0]))
 
 
 def costs(a,b,coordinate=False):

@@ -12,7 +12,7 @@ async function api(path,method='GET',data){
   const response=await fetch('/api/'+path,{method,body:data===undefined?undefined:blob?data:JSON.stringify(data),
     headers:data===undefined||blob?{}:{'Content-Type':'application/json'}})
   const result=await response.json()
-  if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:JSON.stringify(result.detail))
+  if(!response.ok)throw Object.assign(Error(typeof result.detail==='string'?result.detail:JSON.stringify(result.detail)),{status:response.status})
   return result
 }
 function options(id,items,keep=true){
@@ -31,7 +31,7 @@ function table(parent,headers,rows){
 function button(title,fn){const b=el('button',title);b.onclick=()=>action(fn);return b}
 const names={live:'Таних',learn:'Сурах',practice:'Дасгал',data:'Өгөгдөл ба модел',research:'Судалгаа'}
 let page='live',state,history,stream=null,generation=0,inflight=false,lastLabel=null,frames=null,exercise=null,attempt='',textResult=null,textVersion=0
-let recordingId=null,saving=false
+let recordingId=null,saving=false,captureStarted=0,captureTimer
 let timing={},timingN=0,lastTime=0,cameraFPS=null,cameraStart=null,lastScores=[],practiceEvidence={}
 const buffer=new TextBuffer()
 const stable=new Stabilizer(),video=document.querySelector('.stage video'),capture=el('canvas')
@@ -94,7 +94,28 @@ function filterCards(){
   renderCard()
 }
 function renderCard(){card($('learnCard'),$('cardSelect').value,true)}
-function collectCard(){if($('collectLabel').value==='unknown'){$('collectCard').textContent='Саармаг эсвэл дэмжигдээгүй дохио · зөвхөн үнэлгээнд';return}card($('collectCard'),$('collectLabel').value,false)}
+function collectCard(){
+  const label=$('collectLabel').value,node=$('collectCard')
+  $('staticGrid').replaceChildren(...Object.keys(state.cards).filter(l=>state.cards[l].kind==='static').map(l=>{
+    const status=manager.coverage(l),b=button(l+' · '+status,()=>{if(!frames){$('collectLabel').value=l;collectCard()}})
+    b.setAttribute('aria-pressed',String(l===label));b.disabled=!!frames;return b
+  }))
+  $('guided').disabled=label==='unknown'||!!frames
+  if(label==='unknown'){node.textContent='Саармаг эсвэл дэмжигдээгүй дохио · зөвхөн үнэлгээнд';return}
+  node.replaceChildren(el('p',label+' · '+manager.coverage(label)+' · '+manager.count(label)+' загвар'))
+  const url=manager.reference(label)
+  if(url){
+    const video=el('video');video.src=url;video.controls=true;video.preload='none';video.style.maxWidth='100%';video.setAttribute('aria-label',label+' · MNSL')
+    const a=el('a','MNSL · Эх бичлэг ↗');a.href=url;a.target='_blank';a.rel='noopener';node.append(video,a)
+  }
+}
+on('nextStatic',()=>{
+  if(frames)return
+  const labels=Object.keys(state.cards).filter(l=>state.cards[l].kind==='static'),start=labels.indexOf($('collectLabel').value)+1
+  const ordered=[...labels.slice(start),...labels.slice(0,start)]
+  $('collectLabel').value=ordered.find(l=>!manager.activeLabel(l))??ordered[0];collectCard()
+})
+
 for(const [id,event] of [['search','input'],['filter','change']])on(id,filterCards,event)
 on('cardSelect',renderCard,'change');on('collectLabel',collectCard,'change')
 for(const [id,d] of [['prev',-1],['next',1]])on(id,()=>{const s=$('cardSelect');if(s.length)s.selectedIndex=(s.selectedIndex+d+s.length)%s.length;renderCard()})
@@ -212,7 +233,7 @@ async function loop(id){
     $('telemetry').textContent=r.hands.length+' гар · '+fps.toFixed(1)+' FPS'
     if(status.append&&page==='live'&&!$('manual').checked)appendLetter(status.append)
     if(status.append&&page==='practice'&&exercise){practiceEvidence[attempt.length]=evidence(status.append);attempt=(attempt+status.append).slice(0,1000);$('attempt').textContent=attempt}
-    if(frames&&!saving&&frames.length<150){frames.push({hands:r.hands,timestamp:new Date().toISOString()});$('count').textContent=frames.length+' / 150 кадр';persistDraft()}
+    if(frames&&!saving&&frames.length<150){frames.push({hands:r.hands,timestamp:new Date(performance.timeOrigin+start).toISOString()});if(draft().enrollment)$('holdProgress').value=performance.now()-captureStarted;$('count').textContent=frames.length+' / 150 кадр';persistDraft()}
   }catch(e){if(id===generation){stop();message(e.message)}}
   finally{inflight=false}
   if(id===generation)setTimeout(()=>loop(id),20)
@@ -286,25 +307,45 @@ on('save',async()=>{
 async function showShort(){const m=await api('shorthand');$('shortList').textContent=Object.entries(m).map(([k,v])=>k+' → '+v).join(' · ')}
 for(const [id,remove] of [['shortSave',false],['shortRemove',true]])on(id,async()=>{await api('shorthand','PUT',{key:$('shortKey').value,value:remove?'':$('shortValue').value});await showShort();await renderText()})
 action(showShort)
-function draft(){return {recording_id:recordingId,participant:$('participant').value,session:$('session').value,label:$('collectLabel').value,frames}}
+function draft(){return {enrollment:$('guided').checked&&$('collectLabel').value!=='unknown',recording_id:recordingId,participant:$('participant').value,session:$('session').value,label:$('collectLabel').value,frames}}
 function persistDraft(){sessionStorage.setItem('recording',JSON.stringify(draft()))}
 function recordingControls(active){
-  for(const id of ['participant','session','collectLabel'])$(id).disabled=active
+  for(const id of ['participant','session','collectLabel','nextStatic'])$(id).disabled=active
+  $('guided').disabled=active||$('collectLabel').value==='unknown'
   $('discard').hidden=!active;$('record').textContent=active?'Зогсоож хадгалах':'Бичлэг эхлүүлэх'
 }
-function clearDraft(){frames=null;recordingId=null;sessionStorage.removeItem('recording');recordingControls(false)}
+function clearDraft(){clearTimeout(captureTimer);frames=null;recordingId=null;sessionStorage.removeItem('recording');recordingControls(false)}
 on('discard',()=>{if(confirm('Хадгалаагүй бичлэгийг орхих уу?')){clearDraft();$('count').textContent=''}})
-on('record',async()=>{
+on('record',captureRecording)
+async function captureRecording(){
   if(!frames){
     if(!stream)throw Error('Камераа асаана уу.')
     for(const id of ['participant','session'])if(!/^[\w-]{1,32}$/.test($(id).value))throw Error('Кодод латин үсэг, тоо, зураас оруулна уу.')
-    frames=[];recordingId=crypto.randomUUID().replaceAll('-','');recordingControls(true);persistDraft();$('count').textContent='0 / 150'
+    frames=[];recordingId=crypto.randomUUID().replaceAll('-','');recordingControls(true);persistDraft();$('count').textContent='0 / 150';captureStarted=performance.now()
+    $('holdProgress').value=0;$('guideStatus').textContent=''
+    if(draft().enrollment)captureTimer=setTimeout(()=>action(captureRecording),2500)
   }else{
-    const payload=draft();saving=true;$('record').disabled=true;$('discard').disabled=true
-    try{const r=await api('recordings','POST',payload);message(r.accepted+' кадр хадгалсан · '+r.rejected+' хассан');clearDraft();await refresh()}
-    finally{saving=false;$('record').disabled=false;$('discard').disabled=false}
+    clearTimeout(captureTimer);const payload=draft();saving=true;$('record').disabled=true;$('discard').disabled=true
+    try{
+      const r=await api('recordings','POST',payload)
+      clearDraft();await refresh()
+      $('count').textContent=r.accepted+' хадгалсан · '+r.rejected+' хассан'
+      if(payload.enrollment){
+        const t=await api('templates/recording/'+r.recording_id,'POST')
+        await refresh();$('tLabel').value=t.label;$('tLabel').dispatchEvent(new Event('change'))
+        await manager.inspect(t.id)
+        $('guideStatus').textContent=t.label+' · Байрлал болон шошгыг шалгана уу.'
+        $('tReview').scrollIntoView({block:'center'})
+      }
+    }catch(e){
+      if(payload.enrollment){
+        if(frames&&e.status===422)clearDraft()
+        $('record').textContent='Дахин оролдох';$('guideStatus').textContent=e.message
+      }
+      throw e
+    }finally{saving=false;$('record').disabled=false;$('discard').disabled=false;collectCard()}
   }
-})
+}
 on('train',async()=>{$('train').disabled=true;try{await api('train','POST');await refresh();message('Моделууд бэлэн.')}finally{$('train').disabled=false}})
 on('corpusFile',async()=>{const f=$('corpusFile').files[0];if(!f)return;await api('corpus?format='+f.name.split('.').pop().toLowerCase(),'POST',f);await refresh();message('Корпус шинэчлэгдлээ.')},'change')
 async function begin(label=''){
@@ -420,5 +461,5 @@ await action(async()=>{await refresh();const saved=sessionStorage.getItem('recor
   if(saved){
     const d=JSON.parse(saved);await navigate('data')
     for(const [id,v] of [['participant',d.participant],['session',d.session],['collectLabel',d.label]])$(id).value=v
-    frames=d.frames;recordingId=d.recording_id;collectCard();recordingControls(true);$('count').textContent=frames.length+' / 150';message('Дуусаагүй бичлэгийг сэргээлээ.')
+    $('guided').checked=!!d.enrollment;frames=d.frames;recordingId=d.recording_id;collectCard();recordingControls(true);$('count').textContent=frames.length+' / 150';message('Дуусаагүй бичлэгийг сэргээлээ.')
   }else await navigate('live')})

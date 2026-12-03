@@ -49,5 +49,6 @@
     0.4,
     0.3,
     0.2
-  ]
+  ],
+  "duplicate_pose_similarity": 0.995
 }

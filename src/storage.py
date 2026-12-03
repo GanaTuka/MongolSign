@@ -52,7 +52,7 @@ def cards():
     return catalog
 
 
-def record(participant,session,label,frames,rid=None):
+def record(participant,session,label,frames,rid=None,enrollment=False):
     card = cards().get(label,{})
     if label!="unknown" and (card.get("kind") != "static" or not card.get("source")):
         raise ValueError("Баталгаажсан статик үсэг сонгоно уу.")
@@ -62,8 +62,12 @@ def record(participant,session,label,frames,rid=None):
         hands = frame["hands"]
         if len(hands) not in (1,2) or (label!="unknown" and len(hands)!=card["hands"]):
             continue
+        if enrollment:
+            from .templates import descriptor
+            try:descriptor(hands)
+            except ValueError:continue
         f = features(hands)
-        if any(np.mean(np.abs(f - old)) < .003 for old in kept):
+        if not enrollment and any(np.mean(np.abs(f - old)) < .003 for old in kept):
             continue
         kept.append(f)
         rows.append((participant,session,rid,label,frame["timestamp"],len(hands),
@@ -78,6 +82,7 @@ def record(participant,session,label,frames,rid=None):
             if tuple(existing)[1:] != (participant,session,label):
                 raise ValueError("Бичлэгийн код давхардсан.")
             return {"recording_id":rid,"accepted":existing[0],"rejected":len(frames)-existing[0]}
+        if enrollment:c.execute("INSERT INTO recording_roles VALUES(?,'enroll')",(rid,))
         c.executemany("INSERT INTO frames VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     return {"recording_id":rid,"accepted":len(rows),"rejected":len(frames)-len(rows)}
 

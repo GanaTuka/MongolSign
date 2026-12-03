@@ -15,8 +15,10 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     const card=cards()[label],rows=catalog.items.filter(r=>r.label===label)
     if(card.kind==='dynamic' && catalog.settings.recognition_mode==='static')return 'Хөдөлгөөнт — дараагийн шат'
     if(card.kind==='unverified')return 'Баталгаажаагүй'
+    if(rows.some(r=>r.status==='validated'&&catalog.active.includes(r.id)))return states.validated
     if(rows.some(r=>catalog.active.includes(r.id)))return 'Танилт идэвхтэй'
     if(rows.some(r=>r.status==='needs_improvement'))return states.needs_improvement
+    if(rows.some(r=>r.status==='draft'))return 'Шалгалт хүлээж байна'
     return 'Лавлах загвар шаардлагатай'
   }
   function render(){
@@ -68,9 +70,9 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     for(const [id,k] of Object.entries({tStart:'start',tEnd:'end',tKind:'kind',tHands:'hands',tSource:'source',tLicense:'license',tSigner:'signer'}))$(id).value=item[k]??''
     $('tNote').value=item.review??'';$('tPerm').checked=true
     $('tGenerate').hidden=!item.asset||!!item.extraction;$('tGenerate').textContent='Интервалыг дахин боловсруулах'
-    $('tReview').hidden=false;$('tFrame').max=item.frames.length-1;$('tFrame').value=Math.floor(item.frames.length/2)
+    $('tReview').hidden=false;$('tFrame').max=item.frames.length-1;$('tFrame').value=item.quality.representative_index??Math.floor(item.frames.length/2)
     const q=item.quality
-    $('tQuality').textContent=states[item.status]+' · '+q.usable+' сайн кадр · '+q.rejected+' хассан · хөдөлгөөн '+q.motion.toFixed(2)
+    $('tQuality').textContent=states[item.status]+' · '+q.usable+' сайн кадр · '+q.rejected+' хассан · хөдөлгөөн '+q.motion.toFixed(2)+(item.nearest_same_signer?' · Өмнөх загвартай төстэй байдал '+item.nearest_same_signer.score.toFixed(3):'')
     preview();showPhoto(item.extraction?{...item,...item.extraction}:null)
   }
   function showPhoto(r){
@@ -139,10 +141,20 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
   for(const [id,s] of [['tEnable','enabled'],['tImprove','needs_improvement'],['tValidate','validated']])listen(id,'click',async()=>{
     const q=new URLSearchParams({status:s,note:$('tNote').value,revision:item.revision})
     await api('templates/'+item.id+'/review?'+q,'POST');await refresh();await inspect(item.id)
+    if(item.recording_id&&['enabled','validated'].includes(s)){
+      $('model').value='template';$('model').dispatchEvent(new Event('change'));$('profile').value='hybrid';$('profilePerson').value=item.signer
+      $('profile').dispatchEvent(new Event('change'))
+      $('guideStatus').textContent=item.label+' · баталгаажлаа · '+item.signer+' · Хосолсон горим'
+      $('record').textContent='Нэмэлт загвар бичих'
+    }
   })
   listen('tDelete','click',async()=>{if(confirm('Загварыг устгах уу?')){await api('templates/'+item.id,'DELETE');await refresh();newItem()}})
   return {
     inspect,
+    coverage,
+    activeLabel(label){return catalog.items.some(r=>r.label===label&&catalog.active.includes(r.id))},
+    reference(label){return catalog.sources.clips[label]},
+    count(label){return catalog.items.filter(r=>r.label===label).length},
     async load(){
       catalog=await api('templates');photos=await api('templates/photos/history')
       const label=$('tLabel').value

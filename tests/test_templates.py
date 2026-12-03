@@ -159,3 +159,33 @@ def test_same_performance_counts_once(monkeypatch):
     monkeypatch.setitem(store.CFG,"aggregation_k",2)
     rows=[dict(id=str(i),score=s,performance=d) for i,(s,d) in enumerate([(.95,"x"),(.95,"x"),(.75,"y")])]
     assert aggregate([rows])[0]["score"]==pytest.approx(.85)
+
+
+def test_guided_hold_to_live_and_duplicate_protection(tmp_path,monkeypatch):
+    from datetime import datetime,timezone,timedelta
+    from uuid import uuid4
+    monkeypatch.setattr(storage,"LOCAL",tmp_path)
+    storage.init()
+    c=TestClient(app.app)
+    start=datetime.now(timezone.utc)
+    hands=clip()[0]["hands"]
+    frames=[dict(hands=hands,timestamp=(start+timedelta(seconds=i/10)).isoformat()) for i in range(25)]
+    frames[0]["hands"]=[]
+    payload=dict(participant="P",session="S",label="В",enrollment=True,frames=frames)
+    def capture():
+        rid=uuid4().hex
+        res=c.post("/api/recordings",json=dict(payload,recording_id=rid))
+        assert res.json()["accepted"]==24
+        return c.post("/api/templates/recording/"+rid)
+    draft=capture().json()
+    assert draft["status"]=="draft" and draft["quality"]["representative_index"]<24
+    assert not store.enabled()
+    assert c.post("/api/templates/"+draft["id"]+"/review",params=dict(status="enabled",note="software fixture",revision=draft["revision"])).is_success
+    stream=[dict(t=i*.1,hands=hands) for i in range(12)]
+    res=c.post("/api/templates/match?profile=hybrid&participant=P",json=dict(frames=stream)).json()
+    assert [r["label"] for r in res["events"]]==["В"]
+    assert capture().status_code==422
+    assert len(store.catalog())==1
+    with storage.db() as db:
+        assert db.execute("SELECT count(*) FROM recording_roles WHERE role='enroll'").fetchone()[0]==2
+        assert db.execute("SELECT count(*) FROM frames").fetchone()[0]==48
