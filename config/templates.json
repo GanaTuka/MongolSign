@@ -40,5 +40,8 @@
   "static_wrist_jitter": 0.26,
   "static_spread_weight": 0.15,
   "recognition_mode": "static",
-  "min_palm_scale": 0.025
+  "min_palm_scale": 0.025,
+  "local_weight": 0.65,
+  "personal_k": 2,
+  "persistence": 0.7
 }

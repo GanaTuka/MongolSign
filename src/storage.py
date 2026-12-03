@@ -34,6 +34,7 @@ def init():
         CREATE INDEX IF NOT EXISTS recording ON frames(recording_id);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, kind TEXT, timestamp TEXT, payload TEXT);
         CREATE TABLE IF NOT EXISTS prototypes(id TEXT PRIMARY KEY,meta TEXT NOT NULL,frames TEXT NOT NULL,prototype TEXT NOT NULL,revision TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS recording_roles(recording_id TEXT PRIMARY KEY,role TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS assets(label TEXT PRIMARY KEY, filename TEXT);
         """)
 
@@ -53,13 +54,13 @@ def cards():
 
 def record(participant,session,label,frames,rid=None):
     card = cards().get(label,{})
-    if card.get("kind") != "static" or not card.get("source"):
+    if label!="unknown" and (card.get("kind") != "static" or not card.get("source")):
         raise ValueError("Баталгаажсан статик үсэг сонгоно уу.")
     rid = rid or uuid4().hex
     rows, kept = [], []
     for i,frame in enumerate(frames):
         hands = frame["hands"]
-        if len(hands) != card["hands"]:
+        if len(hands) not in (1,2) or (label!="unknown" and len(hands)!=card["hands"]):
             continue
         f = features(hands)
         if any(np.mean(np.abs(f - old)) < .003 for old in kept):

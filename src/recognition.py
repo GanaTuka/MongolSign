@@ -19,13 +19,13 @@ def displacement(a,b):
 
 def candidate(t,score,groups,reason=None):
     return dict(id=t["id"],label=t["label"],kind=t["kind"],asset=t.get("asset"),
-                score=score,groups=groups,reason=reason,performance=t.get("digest"))
+                score=score,groups=groups,reason=reason,performance=t.get("digest"),source_type=t.get("source_type","publisher"))
 
 
-def ranked(rows):
+def ranked(rows,method="nearest"):
     by_label=defaultdict(list)
     for row in rows:by_label[row["label"]].append(row)
-    return aggregate(by_label.values())
+    return aggregate(by_label.values(),method)
 
 
 def snapshot(d):
@@ -68,7 +68,10 @@ def fit_motion(samples,targets):
 
 
 class Recognizer:
-    def __init__(self):
+    def __init__(self,method="nearest",enhanced=True,settings=None):
+        self.method=method
+        self.enhanced=enhanced
+        self.settings=settings or {}
         self.stable=deque(maxlen=160)
         self.motion=deque(maxlen=160)
         self.targets=[]
@@ -86,7 +89,7 @@ class Recognizer:
         self.skipped={}
 
     def output(self,rows,state,reason=None,progress=0.,samples=(),amplitude=0.,emit=None,**extra):
-        result=decision(rows)
+        result=decision(rows,self.settings)
         if samples and not amplitude:
             amplitude=max(displacement(s.d,samples[0].d) for s in samples)
         result.update(state=state,reason=reason or result["reason"],progress=float(np.clip(progress,0,1)),
@@ -108,7 +111,7 @@ class Recognizer:
             return self.output(static_rows,"transition",cause,samples=samples,amplitude=amplitude)
         dynamic=fit_motion(samples,self.targets)
         rows=ranked(dynamic+static_rows)
-        verdict=decision(rows)
+        verdict=decision(rows,self.settings)
         lead=verdict["leading"]
         emit=verdict["label"] if lead and lead["kind"]=="dynamic" else None
         rejection=verdict["reason"] or "INCOMPLETE_MOTION"
@@ -150,7 +153,7 @@ class Recognizer:
         self.missing=None
         snap=snapshot(d)
         statics=[candidate(tpl,*compare(snap,tpl["prototype"],False)) for tpl in compatible if tpl["kind"]=="static"]
-        rows=ranked(statics)
+        rows=ranked(statics,self.method)
         sample=Sample(t,d,rows)
         self.previous=sample
         self.history.append(sample)
@@ -159,11 +162,11 @@ class Recognizer:
         # A static hand may drift slightly in image space while its articulated shape is steady.
         shifted=anchor and (displacement(anchor.d,d)>CFG["static_wrist_jitter"] or
                             np.sqrt(np.mean((anchor.d["shape"]-d["shape"])**2))>CFG["pose_jitter"])
-        if shifted or (self.stable and self.stable[-1].scores and rows
+        if shifted or (not self.enhanced and self.stable and self.stable[-1].scores and rows
                        and self.stable[-1].scores[0]["label"]!=rows[0]["label"]):
             self.stable.clear()
         self.stable.append(sample)
-        while len(self.stable)>1 and t-self.stable[1].t>=CFG["hold_seconds"]:self.stable.popleft()
+        while len(self.stable)>1 and t-self.stable[1].t>=CFG["hold_seconds"]*(1.5 if self.enhanced else 1):self.stable.popleft()
         duration=t-self.stable[0].t
         if self.dynamic_end is not None:
             if displacement(self.dynamic_end,d)<CFG["motion_onset"]:
@@ -207,15 +210,27 @@ class Recognizer:
             for row in rows:
                 values=[r["score"] for s in self.stable for r in s.scores if r["label"]==row["label"]]
                 averaged.append(dict(row,score=float(np.mean(values))))
-            rows=ranked(averaged)
-        verdict=decision(rows)
+            rows=sorted(averaged,key=lambda row:-row["score"])
+        verdict=decision(rows,self.settings)
         label=verdict["label"]
         if not label:
             if self.neutral is None:self.neutral=t
             if t-self.neutral>=CFG["hold_seconds"]:self.held=None
         else:self.neutral=None
-        progress=duration/CFG["hold_seconds"]
-        if duration+1e-8<CFG["hold_seconds"] or len(self.stable)<3:
+        hold=CFG["hold_seconds"]
+        if self.enhanced and rows:
+            winner=rows[0]["label"]
+            votes=[(s.t,s.scores[0]["label"]==winner) for s in self.stable if s.scores]
+            elapsed=votes[-1][0]-votes[0][0]
+            persistence=(sum((b[0]-a[0])*(int(a[1])+int(b[1]))/2 for a,b in zip(votes,votes[1:]))/elapsed
+                         if elapsed else float(votes[-1][1]))
+            rows[0]["persistence"]=persistence
+            if persistence<1 or (verdict["margin"] is not None and verdict["margin"]<2*CFG["margin"]):
+                hold*=1.5
+            if persistence<CFG["persistence"] or sample.scores[0]["label"]!=winner:
+                label=None;verdict["reason"]="AMBIGUOUS_CANDIDATES"
+        progress=duration/hold
+        if duration+1e-8<hold or len(self.stable)<3:
             reason=reason or verdict["reason"] or "UNSTABLE_POSE"
         else:
             reason=verdict["reason"]
@@ -232,9 +247,9 @@ class Recognizer:
         return self.output(rows,"holding" if reason!="ALREADY_CONFIRMED" else "held",reason,progress,self.stable)
 
 
-def replay(frames,templates):
+def replay(frames,templates,**options):
     """Replay timestamps exactly; the explicit clip boundary can complete an active motion."""
-    engine=Recognizer()
+    engine=Recognizer(**options)
     emissions=[]
     for frame in frames:
         result=engine.update(frame["t"],frame["hands"],templates)

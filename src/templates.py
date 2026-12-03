@@ -189,7 +189,7 @@ def compare(a,b,dynamic,coordinate=False,diagnostics=None):
     return float(1/(1+distance)),{k:float(1/(1+v[path].mean())) for k,v in groups.items()}
 
 
-def rank(frames,templates,method="temporal",instant=False):
+def rank(frames,templates,method="temporal",instant=False,aggregation="nearest"):
     if not frames:return []
     candidates=defaultdict(list)
     inputs={}
@@ -215,28 +215,40 @@ def rank(frames,templates,method="temporal",instant=False):
         b=tpl["prototype"]
         if not dynamic and kind=="dynamic": b={k:v[len(v)//2:len(v)//2+1] for k,v in b.items()}
         score,groups=compare(a,b,dynamic,method in ("coordinates","dtw"))
-        candidates[tpl["label"]].append(dict(label=tpl["label"],score=score,groups=groups,kind=kind,id=tpl["id"],performance=tpl.get("digest"),asset=tpl.get("asset")))
-    return aggregate(candidates.values())
+        candidates[tpl["label"]].append(dict(label=tpl["label"],score=score,groups=groups,kind=kind,id=tpl["id"],source_type=tpl.get("source_type","publisher"),performance=tpl.get("digest"),asset=tpl.get("asset")))
+    return aggregate(candidates.values(),aggregation)
 
 
-def aggregate(classes):
+def aggregate(classes,method="nearest"):
     ranked=[]
     for entries in classes:
         ordered=sorted(entries,key=lambda r:-r["score"])
         distinct={}
         for row in ordered:
             distinct.setdefault(row.get("performance") or row["id"],row)
-        nearest=list(distinct.values())[:max(1,CFG["aggregation_k"])]
-        ranked.append(dict(nearest[0],score=float(np.mean([r["score"] for r in nearest]))))
+        k=CFG["personal_k"] if method in ("hybrid","topk") else CFG["aggregation_k"]
+        unique=list(distinct.values())
+        sources={}
+        for source in ("publisher","local"):
+            subset=[r["score"] for r in unique if r.get("source_type","publisher")==source][:k]
+            if subset:sources[source]=float(np.mean(subset))
+        score=float(np.mean([r["score"] for r in unique[:k]]))
+        if method=="hybrid" and len(sources)==2:
+            weight=CFG["local_weight"]
+            score=(1-weight)*sources["publisher"]+weight*sources["local"]
+        ranked.append(dict(unique[0],score=score,source_scores=sources,prototype_count=len(unique)))
     return sorted(ranked,key=lambda r:-r["score"])
 
 
-def decision(rows):
+def decision(rows,settings=None):
     margin=rows[0]["score"]-rows[1]["score"] if len(rows)>1 else None
     best=rows[0] if rows else None
     threshold=(CFG["class_thresholds"].get(best["label"],CFG[best["kind"]+"_threshold"]) if best else None)
+    rule=(settings or {}).get(best["label"],{}) if best else {}
+    threshold=rule.get("threshold",threshold)
+    margin_floor=rule.get("margin",CFG["margin"])
     reason=("NO_VALID_PROTOTYPE" if not best else best.get("reason") or
             ("LOW_SIMILARITY" if best["score"]<threshold else
-             "AMBIGUOUS_CANDIDATES" if margin is not None and margin<CFG["margin"] else None))
+             "AMBIGUOUS_CANDIDATES" if margin is not None and margin<margin_floor else None))
     return dict(scores=rows,margin=margin,label=best["label"] if not reason else None,
                 threshold=threshold,reason=reason,leading=best,runner_up=rows[1] if len(rows)>1 else None)

@@ -16,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from PIL import Image
 import plotly
-from src import storage, ml, template_api, template_store
+from src import calibration, storage, ml, template_api, template_store
 from src.templates import decision, rank
 from src.nlp import Language, read_lines, experiment, aligned, tokens
 from src.vision import ROOT, detect
@@ -27,6 +27,7 @@ for directory in ("references","corpus"):
     (local/directory).mkdir(exist_ok=True)
 app = FastAPI(title="MongolSign")
 app.include_router(template_api.router)
+app.include_router(calibration.router)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","[::1]"])
 app.mount("/ui",StaticFiles(directory=ROOT/"frontend"),name="ui")
 app.mount("/media",StaticFiles(directory=local/"references"),name="media")
@@ -94,7 +95,7 @@ async def body(request,limit):
 
 
 @app.post("/api/frame")
-async def frame(request:Request, model:str="",stream_id:str=Query("",max_length=64),t:float=Query(0,ge=0,allow_inf_nan=False)):
+async def frame(request:Request, model:str="",profile:calibration.Profile="general",participant:str="",stream_id:str=Query("",max_length=64),t:float=Query(0,ge=0,allow_inf_nan=False)):
     from starlette.concurrency import run_in_threadpool
     data=await body(request,1_000_000)
     def infer():
@@ -108,11 +109,12 @@ async def frame(request:Request, model:str="",stream_id:str=Query("",max_length=
         mid=perf_counter()
         try:
             if model in ("","template"):
-                templates=template_store.enabled()
+                templates=calibration.library(template_store.enabled(),profile,participant)
+                options=dict(method="hybrid" if profile=="hybrid" else "nearest",enhanced=profile!="general",settings=calibration.rules(participant) if profile=="hybrid" else {})
                 if stream_id:
-                    result=template_api.live(stream_id,t,hands,templates)
+                    result=template_api.live(stream_id,t,hands,templates,**options)
                 else:
-                    result=decision(rank([dict(t=0,hands=hands)],templates,instant=True))
+                    result=decision(rank([dict(t=0,hands=hands)],templates,instant=True,aggregation=options["method"]),options["settings"])
                     result["await_release"]=False
                 scores,kind=result["scores"],"similarity"
             else:
@@ -135,7 +137,7 @@ class Recording(BaseModel):
     recording_id:str|None=Field(default=None,pattern=r"^[0-9a-f]{32}$")
     participant:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
     session:str=Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
-    label:str=Field(max_length=1)
+    label:str=Field(max_length=7)
     frames:list[Frame]=Field(min_length=2,max_length=150)
 
 
@@ -256,9 +258,9 @@ def evaluate(b:Benchmark):
     return benchmark(b.reference,b.raw,b.source)
 
 
-def targets(level,model):
+def targets(level,model,profile="general",participant=""):
     if model=="template":
-        labels={t["label"] for t in template_store.enabled()}
+        labels={t["label"] for t in calibration.library(template_store.enabled(),profile,participant)}
     else:
         _,report=ml.registry()
         if not report: return []
@@ -271,8 +273,8 @@ def targets(level,model):
 
 
 @app.post("/api/practice")
-def start(level:Literal["letter","word","sentence"], model:str="template",label:str=""):
-    options=targets(level,model)
+def start(level:Literal["letter","word","sentence"], model:str="template",label:str="",profile:calibration.Profile="general",participant:str=""):
+    options=targets(level,model,profile,participant)
     if label: options=[s for s in options if s==label]
     if not options: raise ValueError("Сургасан үсгүүдээр хийх боломжтой дасгал алга.")
     record=dict(target=random.choice(options),level=level,model=model or ml.registry()[1]["default"],started=storage.now())
@@ -306,7 +308,7 @@ def research():
     sessions=storage.events("session")
     errors=Counter((a or "∅",b or "∅") for r in practice for a,b in r["baseline"]["errors"])
     misspellings=Counter(a for r in practice for a,b in aligned(tokens(r["target"]),tokens(r["raw"])) if a and a!=b)
-    return dict(template_evaluations=storage.events("template_evaluation")[-1:],practice=practice,evaluations=storage.events("evaluation"),sessions=sessions,
+    return dict(hybrid=storage.events("hybrid_comparison")[-1:],template_evaluations=storage.events("template_evaluation")[-1:],practice=practice,evaluations=storage.events("evaluation"),sessions=sessions,
                 confused=errors.most_common(),misspelled=misspellings.most_common(),
                 recognized=Counter("".join(s["raw"] for s in sessions).replace(" ","")).most_common(),
                 practiced=Counter(r["target"] for r in practice).most_common(),

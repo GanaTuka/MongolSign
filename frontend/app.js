@@ -35,6 +35,7 @@ let timing={},timingN=0,lastTime=0,cameraFPS=null,cameraStart=null,lastScores=[]
 const stable=new Stabilizer(),video=document.querySelector('.stage video'),capture=el('canvas')
 const segment=new DiagnosticTrace()
 const manager=templateManager({api,action,refresh,stream:()=>stream,cards:()=>state.cards,draw})
+let roles={}
 let templateCount=0
 const lines=[[0,1,2,3,4],[0,5,6,7,8],[5,9,13,17,0],[9,10,11,12],[13,14,15,16],[17,18,19,20]]
 const kind={static:'Статик',dynamic:'Хөдөлгөөнт — дараагийн шат',unverified:'Баталгаажаагүй'}
@@ -58,8 +59,11 @@ async function refresh(){
   options('model',['template',...models])
   $('model').options[0].textContent='Загвараар таних'
   modelStatus()
-  options('collectLabel',labels.filter(l=>state.cards[l].kind==='static'))
+  options('collectLabel',[...labels.filter(l=>state.cards[l].kind==='static'),'unknown'])
   options('participants',[...new Set(state.recordings.map(r=>r.participant_id))])
+  roles=await api('calibration/roles')
+  for(const id of ['profilePerson','calPerson'])options(id,[...new Set(state.recordings.map(r=>r.participant_id))])
+  options('calLabel',labels.filter(l=>state.cards[l].kind==='static'))
   options('sessions',[...new Set(state.recordings.map(r=>r.session_id))])
   $('corpusStats').textContent=state.corpus.lines+' мөр · '+state.corpus.words+' ялгаатай үг'
   const stats=await api('corpus')
@@ -88,7 +92,7 @@ function filterCards(){
   renderCard()
 }
 function renderCard(){card($('learnCard'),$('cardSelect').value,true)}
-function collectCard(){card($('collectCard'),$('collectLabel').value,false)}
+function collectCard(){if($('collectLabel').value==='unknown'){$('collectCard').textContent='Саармаг эсвэл дэмжигдээгүй дохио · зөвхөн үнэлгээнд';return}card($('collectCard'),$('collectLabel').value,false)}
 for(const [id,event] of [['search','input'],['filter','change']])on(id,filterCards,event)
 on('cardSelect',renderCard,'change');on('collectLabel',collectCard,'change')
 for(const [id,d] of [['prev',-1],['next',1]])on(id,()=>{const s=$('cardSelect');if(s.length)s.selectedIndex=(s.selectedIndex+d+s.length)%s.length;renderCard()})
@@ -96,8 +100,25 @@ on('upload',async()=>{const f=$('upload').files[0];if(!f)return;await api('refer
 function recordList(){
   const node=$('recordings');node.replaceChildren()
   if(!state.recordings.length){node.append(el('p','Эхний бичлэгээ цуглуулна уу.'));return}
-  table(node,['Үсэг','Оролцогч','Сесс','Кадр','',''],state.recordings.map(r=>[r.label,r.participant_id,r.session_id,r.frames,button('Шалгах',()=>inspect(r.recording_id)),button('Загвар үүсгэх',async()=>{const t=await api('templates/recording/'+r.recording_id,'POST');await refresh();$('tLabel').value=t.label;$('tLabel').dispatchEvent(new Event('change'));await manager.inspect(t.id)})]))
+  table(node,['Сонгох','Хуваалт','Үсэг','Оролцогч','Сесс','Кадр','',''],state.recordings.map(r=>[Object.assign(el('input'),{type:'checkbox',value:r.recording_id,ariaLabel:r.label+' '+r.recording_id}),roles[r.recording_id]??'—',r.label,r.participant_id,r.session_id,r.frames,button('Шалгах',()=>inspect(r.recording_id)),button('Загвар үүсгэх',async()=>{const t=await api('templates/recording/'+r.recording_id,'POST');await refresh();$('tLabel').value=t.label;$('tLabel').dispatchEvent(new Event('change'));await manager.inspect(t.id)})]))
 }
+for(const id of ['profile','profilePerson'])on(id,()=>{segment.reset();stable.reset();manager.live(null,null);$('prediction').textContent='—'},'change')
+on('batchRun',async()=>{
+  const ids=[...document.querySelectorAll('#recordings input:checked')].map(x=>x.value)
+  if(!ids.length)throw Error('Бичлэг сонгоно уу.')
+  const action=$('batchAction').value
+  if(action==='approve'&&!confirm('Сонгосон бичлэг бүрийн гарын байрлал, үсгийг шалгасан уу?'))return
+  $('batchResult').textContent=JSON.stringify(await api('calibration/batch','POST',{ids,action}),null,2)
+  await refresh()
+})
+on('calRun',async()=>{
+  const report=await api('calibration/compare?participant='+encodeURIComponent($('calPerson').value),'POST')
+  $('batchResult').textContent=JSON.stringify({counts:report.counts,skipped:report.skipped,thresholds:report.thresholds},null,2)
+})
+for(const [id,action] of [['calApply','apply'],['calRestore','restore']])on(id,async()=>{
+  const q=new URLSearchParams({action,participant:$('calPerson').value,label:$('calLabel').value,threshold:$('calThreshold').value,margin:$('calMargin').value})
+  $('batchResult').textContent=JSON.stringify(await api('calibration/settings?'+q,'POST'),null,2);segment.reset()
+})
 async function inspect(id){
   const node=$('samples');node.replaceChildren()
   const rows=await api('recordings/'+id)
@@ -158,7 +179,7 @@ async function loop(id){
     capture.getContext('2d').drawImage(video,0,0,capture.width,capture.height)
     const blob=await new Promise(resolve=>capture.toBlob(resolve,'image/jpeg',.76))
     const mode=selected(),view=page,streamId=segment.id
-    const r=await api('frame?model='+encodeURIComponent(mode)+'&stream_id='+streamId+'&t='+start/1000,'POST',blob)
+    const r=await api('frame?model='+encodeURIComponent(mode)+'&profile='+$('profile').value+'&participant='+encodeURIComponent($('profilePerson').value)+'&stream_id='+streamId+'&t='+start/1000,'POST',blob)
     if(id!==generation||mode!==selected()||view!==page||streamId!==segment.id){setTimeout(()=>loop(id),60);return}
     const now=performance.now(),fps=1000/Math.max(1,now-lastTime);lastTime=now
     const measures={fps,webcam_fps:cameraFPS,landmark_ms:r.landmark_ms,classification_ms:r.classification_ms,end_to_end_ms:now-start}
@@ -242,6 +263,7 @@ on('corpusFile',async()=>{const f=$('corpusFile').files[0];if(!f)return;await ap
 async function begin(label=''){
   if(exercise)throw Error('Өмнөх дасгалаа дуусгана уу.')
   const q=new URLSearchParams({level:$('level').value,model:selected(),label})
+  q.set('profile',$('profile').value);q.set('participant',$('profilePerson').value)
   exercise=await api('practice?'+q,'POST');attempt='';stable.reset();segment.reset()
   $('target').textContent=exercise.target;$('attempt').textContent='';$('feedback').textContent='';$('level').disabled=true
 }
@@ -274,6 +296,13 @@ async function dashboard(){
   overview.append(el('p',new Set(rows.map(r=>r.participant_id)).size+' оролцогч · '+new Set(rows.map(r=>r.participant_id+'/'+r.session_id)).size+' сесс · '+rows.length+' бичлэг · '+rows.reduce((s,r)=>s+r.frames,0)+' кадр'))
   overview.append(el('p','20 бичлэгт хүрээгүй үсэг · '+labels.filter(l=>(counts[l]??0)<20).join(' ')))
   if(rows.length)plot(plots,'Үсэг тус бүрийн өгөгдөл',[{type:'bar',name:'Бичлэг',x:labels,y:labels.map(l=>counts[l]??0)},{type:'bar',name:'Кадр',x:labels,y:labels.map(l=>framesBy[l]??0)}])
+  for(const run of history.hybrid??[]){
+    plots.append(el('h3','Хосолсон аргууд · '+run.participant),el('p',run.scope+' · '+run.timestamp))
+    table(plots,['Арга','Top 1','Top 3','Баталгаажсан','Macro F1','мс / бичлэг'],Object.entries(run.metrics).map(([name,m])=>[name,...[m.top1,m.top3,m.accuracy,m.macro_f1,m.mean_match_ms].map(n=>n?.toFixed(3))]))
+    table(plots,['Үсэг','Арга','Бичлэг','Top 1','Зөв баталсан','Зөв таасан ч татгалзсан','Буруу таасан','Буруу баталсан','Худал зөвшөөрөл','Санал болгосон босго'],Object.entries(run.metrics).flatMap(([name,m])=>Object.entries(m.classes).map(([l,v])=>[l,name,v.n,v.top1,v.correct_accept,v.guessed_rejected,v.wrong_guess,v.wrong_confirm,v.false_accept,run.thresholds[l].suggested??'Өгөгдөл дутуу'])))
+    plot(plots,'Зөв үсгийн төстэй байдал',Object.entries(run.metrics).map(([name,m])=>({type:'bar',name,x:Object.keys(m.classes),y:Object.values(m.classes).map(v=>v.genuine?.mean)})))
+    const detail=el('details');detail.append(el('summary','Алдааны матриц ба босго'),el('pre',JSON.stringify({labels:run.labels,methods:run.metrics,coverage:run.coverage,thresholds:run.thresholds,skipped:run.skipped},null,2)));plots.append(detail)
+  }
   for(const run of history.template_evaluations??[]){
     plots.append(el('h3','Лавлах загварын үнэлгээ'),el('p',run.timestamp+' · '+run.scope+' · '+JSON.stringify(run.counts)))
     table(plots,['Арга','Accuracy','Macro F1','Top 3','Unknown rejection','False acceptance','мс'],Object.entries(run.metrics).map(([k,v])=>[k,...[v.accuracy,v.macro_f1,v.top3,v.unknown_rejection,v.false_positive_rate,v.mean_match_ms].map(n=>n?.toFixed(3)??'—')]))

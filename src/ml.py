@@ -17,7 +17,7 @@ from .vision import ROOT, SCHEMA, features
 
 def dataset():
     with storage.db() as c:
-        rows = c.execute("SELECT * FROM frames ORDER BY recording_id,frame_index").fetchall()
+        rows = c.execute("SELECT * FROM frames WHERE recording_id NOT IN (SELECT recording_id FROM recording_roles WHERE role IN ('calibration','final')) ORDER BY recording_id,frame_index").fetchall()
     eligible = storage.cards()
     recordings = {}
     for r in rows:

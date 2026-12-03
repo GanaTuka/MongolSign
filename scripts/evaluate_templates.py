@@ -52,7 +52,7 @@ def evaluate_recordings(templates):
     used={t.get("recording_id") for t in templates}
     trials={}
     with storage.db() as c:
-        for r in c.execute("SELECT * FROM frames ORDER BY recording_id,frame_index"):
+        for r in c.execute("SELECT * FROM frames WHERE recording_id NOT IN (SELECT recording_id FROM recording_roles WHERE role IN ('enroll','final')) ORDER BY recording_id,frame_index"):
             rid=r["recording_id"]
             if rid in used:continue
             case=trials.setdefault(rid,dict(recording_id=rid,signer=r["participant_id"],
@@ -63,12 +63,12 @@ def evaluate_recordings(templates):
     return dict(scope="retrospective sparse collector frames",**summarize(list(trials.values()),templates))
 
 
-def summarize(rows,templates):
+def summarize(rows,templates,methods=METHODS):
     truth=[r["label"] for r in rows]
     labels=sorted({t["label"] for t in templates}|set(truth)|{"unknown"})
     if any(len(v.get("events",[]))>1 for r in rows for v in r["methods"].values()):labels.append("multiple")
     metrics={}
-    for method in METHODS:
+    for method in methods:
         results=[r["methods"][method] for r in rows]
         # A one-character trial with multiple emissions is a substitution/error.
         pred=["multiple" if len(r.get("events",[]))>1 else r["label"] or "unknown" for r in results]

@@ -58,6 +58,12 @@ def save(meta,frames,ident=None,*,expected_revision=None,create_only=False):
     meta={k:v for k,v in item.items() if k not in ("frames","prototype")}
     with storage.db() as c:
         c.execute("BEGIN IMMEDIATE")
+        if meta.get("recording_id"):
+            rid=meta["recording_id"]
+            role=c.execute("SELECT role FROM recording_roles WHERE recording_id=?",(rid,)).fetchone()
+            if role and role[0]!="enroll":raise ValueError("Бичлэгийг үнэлгээнд нөөцөлсөн.")
+            duplicate=c.execute("SELECT id FROM prototypes WHERE json_extract(meta,'$.recording_id')=? AND id!=?",(rid,ident)).fetchone()
+            if duplicate:raise ValueError("Prototype already exists for recording")
         if expected_revision and not c.execute("SELECT 1 FROM prototypes WHERE id=? AND revision=?",(ident,expected_revision)).fetchone():
             raise ValueError("Prototype changed during rebuild")
         if create_only and c.execute("SELECT 1 FROM prototypes WHERE id=?",(ident,)).fetchone():
@@ -118,23 +124,31 @@ def from_recording(rid):
         existing=c.execute("SELECT id FROM prototypes WHERE json_extract(meta,'$.recording_id')=?",(rid,)).fetchone()
     if existing:return get(existing[0])
     if not rows:raise ValueError("Бичлэг олдсонгүй.")
+    if ALPHABET.get(rows[0]["label"],{}).get("kind")!="static":raise ValueError("Үнэлгээний бичлэгийг загвар болгохгүй.")
     runs=[[]]
     for row in rows:
-        t=datetime.fromisoformat(row["timestamp"]).timestamp()
-        hands=json.loads(row["original"])
+        try:
+            t=datetime.fromisoformat(row["timestamp"]).timestamp()
+            hands=json.loads(row["original"])
+            descriptor(hands)
+            if len(hands)!=row["hand_count"] or row["quality_status"]!="accepted":raise ValueError()
+        except (ValueError,TypeError,KeyError):
+            if runs[-1]:runs.append([])
+            continue
         if runs[-1]:
             prev=runs[-1][-1]
-            if t-prev["t"]>CFG["max_gap"] or sorted(h["side"] for h in hands)!=sorted(h["side"] for h in prev["hands"]):
+            if not 0<t-prev["t"]<=CFG["max_gap"] or sorted(h["side"] for h in hands)!=sorted(h["side"] for h in prev["hands"]):
                 runs.append([])
         runs[-1].append(dict(t=t,hands=hands))
     frames=max(runs,key=len)
+    if not frames:raise ValueError("Чанартай кадр дутуу.")
     origin=frames[0]["t"]
     for f in frames:f["t"]-=origin
     r=rows[0]
-    if any(row["label"]!=r["label"] or row["participant_id"]!=r["participant_id"] for row in rows):
+    if any(row["label"]!=r["label"] or row["participant_id"]!=r["participant_id"] or row["session_id"]!=r["session_id"] for row in rows):
         raise ValueError("Бичлэгийн мета өгөгдөл зөрсөн.")
     meta=dict(asset=None,label=r["label"],kind="static",hands=r["hand_count"],recording_id=rid,
               source="local recording "+rid,license="local study only; redistribution unverified",
-              signer=r["participant_id"],start=0,end=frames[-1]["t"],digest=hashlib.sha256(json.dumps(frames).encode()).hexdigest(),
+              participant_id=r["participant_id"],session_id=r["session_id"],signer=r["participant_id"],start=0,end=frames[-1]["t"],digest=hashlib.sha256(json.dumps(frames).encode()).hexdigest(),
               status="draft")
-    return save(meta,frames)
+    return save(meta,frames,"recording-"+rid,create_only=True)

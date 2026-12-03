@@ -46,8 +46,8 @@ _streams={}
 _stream_lock=Lock()
 
 
-def live(stream_id,t,hands,templates):
-    key=tuple((r["id"],r["revision"]) for r in templates)
+def live(stream_id,t,hands,templates,**options):
+    key=(tuple((r["id"],r["revision"]) for r in templates),json.dumps(options,sort_keys=True))
     with _stream_lock:
         now=monotonic()
         for expired in [k for k,v in _streams.items() if now-v[0]>60]:
@@ -55,7 +55,7 @@ def live(stream_id,t,hands,templates):
         entry=_streams.get(stream_id)
         if entry is None or entry[1]!=key:
             if len(_streams)>=32:del _streams[min(_streams,key=lambda k:_streams[k][0])]
-            engine=Recognizer()
+            engine=Recognizer(**options)
         else:engine=entry[2]
         _streams[stream_id]=(now,key,engine)
         return engine.update(t,hands,templates)
@@ -72,9 +72,11 @@ def catalog():
 
 
 @router.post("/match")
-def match(body:Match):
+def match(body:Match,profile:Literal["general","personal","hybrid"]="general",participant:str=""):
     frames=[x.model_dump() for x in body.frames]
-    return replay(frames,store.enabled())
+    from .calibration import library,rules
+    return replay(frames,library(store.enabled(),profile,participant),method="hybrid" if profile=="hybrid" else "nearest",
+                  enhanced=profile!="general",settings=rules(participant) if profile=="hybrid" else {})
 
 
 @router.post("/media")

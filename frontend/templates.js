@@ -135,7 +135,7 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     },
     live(best,result){
       $('referenceCaption').textContent=best?'Баталгаажсан үсгийн лавлагаа · '+best.label:''
-      $('tDebug').textContent=result?JSON.stringify(result,null,2):'—'
+      $('tDebug').textContent=result?JSON.stringify({'Лавлах загварын төстэй байдал':result.leading?.source_scores?.publisher,'Хувийн загварын төстэй байдал':result.leading?.source_scores?.local,'Нэгдсэн төстэй байдал':result.leading?.score,'Хугацааны тогтвортой байдал':result.leading?.persistence,'Тэргүүлэх үсэг':result.leading?.label,'Дараагийн боломжит үсэг':result.runner_up?.label,'Онооны зөрүү':result.margin,'Танилтын босго':result.threshold,'Ашигласан загварын тоо':result.leading?.prototype_count,'Татгалзсан шалтгаан':result.reason,...result},null,2):'—'
       const url=best?.asset??''
       if(url!==lastLive){lastLive=url;displayMedia(url,'tLiveVideo','tLivePicture')}
     }
