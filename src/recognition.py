@@ -2,7 +2,7 @@
 from collections import defaultdict, deque
 from dataclasses import dataclass
 import numpy as np
-from .templates import CFG, align_hand, compare, decision, descriptor
+from .templates import CFG, aggregate, align_hand, compare, decision, descriptor
 
 
 @dataclass
@@ -19,19 +19,13 @@ def displacement(a,b):
 
 def candidate(t,score,groups,reason=None):
     return dict(id=t["id"],label=t["label"],kind=t["kind"],asset=t.get("asset"),
-                score=score,groups=groups,reason=reason)
+                score=score,groups=groups,reason=reason,performance=t.get("digest"))
 
 
 def ranked(rows):
     by_label=defaultdict(list)
     for row in rows:by_label[row["label"]].append(row)
-    result=[]
-    for entries in by_label.values():
-        entries.sort(key=lambda r:-r["score"])
-        best=dict(entries[0])
-        best["score"]=float(np.mean([r["score"] for r in entries[:CFG["aggregation_k"]]]))
-        result.append(best)
-    return sorted(result,key=lambda r:-r["score"])
+    return aggregate(by_label.values())
 
 
 def snapshot(d):
@@ -175,7 +169,7 @@ class Recognizer:
             if displacement(self.dynamic_end,d)<CFG["motion_onset"]:
                 return self.output(rows,"held","ALREADY_CONFIRMED",1,self.stable)
             self.dynamic_end=None;self.stable.clear();self.stable.append(sample);duration=0
-        if not self.motion and anchor and displacement(anchor.d,d)>CFG["motion_onset"]:
+        if any(t["kind"]=="dynamic" for t in compatible) and not self.motion and anchor and displacement(anchor.d,d)>CFG["motion_onset"]:
             prior=snapshot(anchor.d)
             self.targets=[tpl for tpl in compatible if tpl["kind"]=="dynamic" and compare(
                 prior,{k:v[:1] for k,v in tpl["prototype"].items()},False)[0]>=CFG["start_pose_min"]]

@@ -11,12 +11,25 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     }
   }
   function media(url){asset=url??'';displayMedia(url,'tVideo','tPicture')}
+  function coverage(label){
+    const card=cards()[label],rows=catalog.items.filter(r=>r.label===label)
+    if(card.kind==='dynamic' && catalog.settings.recognition_mode==='static')return 'Хөдөлгөөнт — дараагийн шат'
+    if(card.kind==='unverified')return 'Баталгаажаагүй'
+    if(rows.some(r=>catalog.active.includes(r.id)))return 'Танилт идэвхтэй'
+    if(rows.some(r=>r.status==='needs_improvement'))return states.needs_improvement
+    return 'Лавлах загвар шаардлагатай'
+  }
   function render(){
     const label=$('tLabel').value
     $('tSourceLink').href=catalog.sources.clips[label]??catalog.sources.page
     const list=$('tItems');list.replaceChildren()
     const rows=catalog.items.filter(x=>x.label===label)
-    $('tState').textContent=rows.length?rows.map(x=>states[x.status]).join(' · '):asset?'Лавлах видео бэлэн':'Дотоод лавлах видео алга'
+    const card=cards()[label],metric=catalog.evaluation?.[label]
+    $('tState').textContent=[coverage(label),card.hands+' гар',rows.length+' загвар',card.reference_issue,metric?.support ? "Recall "+metric.recall.toFixed(3)+" · "+metric.support+" бичлэг" : "Үнэлгээний бичлэг алга"].filter(Boolean).join(' · ')
+    const picture=$('officialPhoto')
+    picture.hidden=!card.reference_file
+    if(card.reference_file)picture.src='/references/pilot/'+encodeURIComponent(card.reference_file)
+    else picture.removeAttribute('src')
     for(const row of rows){
       const b=document.createElement('button')
       b.textContent=row.label+' · '+row.kind+' · '+states[row.status]
@@ -47,6 +60,7 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     $('tTime').textContent=item.frames[i].t.toFixed(2)+' с'
   }
   async function inspect(id){
+    $('tExport').href='/api/templates/'+id;$('tExport').download=id+'.json'
     item=await api('templates/'+id);media(item.asset)
     for(const [id,k] of Object.entries({tStart:'start',tEnd:'end',tKind:'kind',tHands:'hands',tSource:'source',tLicense:'license',tSigner:'signer'}))$(id).value=item[k]??''
     $('tNote').value=item.review??'';$('tPerm').checked=true
@@ -109,7 +123,15 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
       $('tLabel').replaceChildren(...Object.keys(cards()).map(k=>new Option(k,k)))
       if(label)$('tLabel').value=label
       render()
-      return catalog.items.filter(x=>['enabled','validated'].includes(x.status)).length
+      const groups=new Map()
+      for(const l of Object.keys(cards())){
+        const key=coverage(l);groups.set(key,[...(groups.get(key)??[]),l])
+      }
+      $('tCoverage').replaceChildren(...Array.from(groups,([status,labels])=>{
+        const p=document.createElement('p');p.textContent=status+' · '+labels.join(' ');return p
+      }))
+      $('staticCount').textContent=new Set(catalog.items.filter(r=>r.kind==='static'&&catalog.active.includes(r.id)).map(r=>r.label)).size
+      return catalog.active.length
     },
     live(best,result){
       $('referenceCaption').textContent=best?'Баталгаажсан үсгийн лавлагаа · '+best.label:''

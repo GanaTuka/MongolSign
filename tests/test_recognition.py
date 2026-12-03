@@ -11,6 +11,8 @@ from src.templates import CFG, SCHEMA
 
 @pytest.fixture(scope="module")
 def pilot_data(tmp_path_factory):
+    old_mode=CFG["recognition_mode"]
+    CFG["recognition_mode"]="mixed"
     original=storage.LOCAL
     storage.LOCAL=tmp_path_factory.mktemp("pilot")
     try:
@@ -18,7 +20,7 @@ def pilot_data(tmp_path_factory):
         templates=template_store.enabled()
         hands={t["label"]:[f["hands"] for f in template_store.get(t["id"])["frames"]] for t in templates}
         yield templates,hands
-    finally: storage.LOCAL=original
+    finally: storage.LOCAL=original;CFG["recognition_mode"]=old_mode
 
 
 def run(templates,seq):

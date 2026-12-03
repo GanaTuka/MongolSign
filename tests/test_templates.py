@@ -61,6 +61,7 @@ def test_quality():
 
 
 def test_api_review_regenerate_delete(tmp_path,monkeypatch):
+    monkeypatch.setitem(store.CFG,"recognition_mode","mixed")
     monkeypatch.setattr(storage,"LOCAL",tmp_path)
     storage.init()
     client=TestClient(app.app)
@@ -101,6 +102,7 @@ def test_pilot_report_keeps_unknown_denominator():
 
 
 def test_bundled_pilot_install_and_release(tmp_path,monkeypatch):
+    monkeypatch.setitem(store.CFG,"recognition_mode","mixed")
     from src import pilot
     monkeypatch.setattr(storage,"LOCAL",tmp_path)
     refs=list(pilot.install())
@@ -119,3 +121,41 @@ def test_bundled_pilot_install_and_release(tmp_path,monkeypatch):
             frames=[dict(t=i*.1,hands=original[0]["hands"]) for i in range(10)]
         assert client.post("/api/templates/match",json={"frames":frames}).json()["label"]==r["label"]
         assert client.get(r["asset"]).is_success
+
+
+def test_full_static_catalog(tmp_path,monkeypatch):
+    from src import pilot
+    from src.recognition import replay
+    monkeypatch.setattr(storage,"LOCAL",tmp_path)
+    results=pilot.install_catalog()
+    assert len(results)==35 and sum(c["kind"]=="static" for c in store.ALPHABET.values())==24
+    assert {l for l,r in results.items() if r=="dynamic"}==set("ДЁЗЙКӨЦЩЪЬ")
+    pilot.enroll("З.gif")
+    enabled=store.enabled()
+    assert {t["label"] for t in enabled}==set("АГМНПТУҮХШЮЯ")
+    rng=np.random.default_rng(42)
+    for t in enabled:
+        hand=store.get(t["id"])["frames"][0]["hands"][0]
+        clip=[dict(t=i*.1,hands=[dict(hand,points=(np.array(hand["points"])+
+              rng.normal(0,.0004,(21,3))).tolist())]) for i in range(10)]
+        result=replay(clip,enabled)
+        assert [e["label"] for e in result["events"]]==[t["label"]]
+    reviewed=enabled[0]
+    client=TestClient(app.app)
+    client.post("/api/templates/"+reviewed["id"]+"/review",params=dict(status="needs_improvement",note="check"))
+    second=pilot.install_catalog()
+    assert not any(r.startswith("generated") for r in second.values())
+    pilot.install_catalog(rebuild=True)
+    assert store.get(reviewed["id"])["status"]=="needs_improvement"
+    assert len(store.catalog())==13
+    monkeypatch.setitem(store.ALPHABET["А"],"sha256","incorrect")
+    assert pilot.install_catalog()["А"].startswith("failed: Reference SHA")
+    monkeypatch.setitem(store.ALPHABET["А"],"reference_file","missing.JPG")
+    assert pilot.install_catalog()["А"].startswith("failed:")
+
+
+def test_same_performance_counts_once(monkeypatch):
+    from src.templates import aggregate
+    monkeypatch.setitem(store.CFG,"aggregation_k",2)
+    rows=[dict(id=str(i),score=s,performance=d) for i,(s,d) in enumerate([(.95,"x"),(.95,"x"),(.75,"y")])]
+    assert aggregate([rows])[0]["score"]==pytest.approx(.85)

@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from time import perf_counter
 import numpy as np
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from src import storage, template_store
 from src.templates import CFG, decision, rank
@@ -74,7 +74,12 @@ def summarize(rows,templates):
         pred=["multiple" if len(r.get("events",[]))>1 else r["label"] or "unknown" for r in results]
         unknown=[p for y,p in zip(truth,pred) if y=="unknown"]
         fpr=sum(p!="unknown" for p in unknown)/len(unknown) if unknown else None
-        metrics[method]=dict(accuracy=accuracy_score(truth,pred),
+        precision,recall,_,support=precision_recall_fscore_support(truth,pred,labels=labels,zero_division=0)
+        known=[(y,r) for y,r in zip(truth,results) if y!="unknown"]
+        metrics[method]=dict(per_character={l:dict(precision=float(p) if l in pred else None,
+            recall=float(r) if n else None,support=int(n)) for l,p,r,n in zip(labels,precision,recall,support)},
+            top3=sum(any(s["label"]==y for s in r.get("scores",[])[:3]) for y,r in known)/len(known) if known else None,
+            accuracy=accuracy_score(truth,pred),
             macro_f1=f1_score(truth,pred,labels=sorted(set(truth)|set(pred)),average="macro",zero_division=0),
             confusion=confusion_matrix(truth,pred,labels=labels).tolist(),
             unknown_rejection=None if fpr is None else 1-fpr,false_positive_rate=fpr,
@@ -100,4 +105,12 @@ if __name__=="__main__":
         cases=json.loads(args.manifest.read_text())
         for case in cases:case["path"]=str(args.manifest.parent/case["path"])
         report=evaluate(cases,template_store.enabled())
+    if not args.recordings:
+        active=template_store.enabled()
+        unique={}
+        for t in active:unique.setdefault(t["label"],t)
+        if len(unique)<len(active):
+            report["single_reference_metrics"]=evaluate(cases,list(unique.values()))["metrics"]
     args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    storage.event("template_evaluation",dict(scope=report.get("scope","held-out manifest"),counts=report["counts"],
+        metrics=report["metrics"],labels=report["labels"],templates=report["templates"]))

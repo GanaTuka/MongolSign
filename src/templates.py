@@ -29,7 +29,7 @@ def descriptor(hands):
         if p.shape!=(21,3) or not np.isfinite(p).all() or np.any((p[:,:2]<0)|(p[:,:2]>1)):
             raise ValueError("Гар кадрт бүрэн багтаагүй.")
         scale=np.linalg.norm(p[9]-p[0])
-        if scale<.025: raise ValueError("Гар хэт жижиг.")
+        if scale<CFG["min_palm_scale"]: raise ValueError("Гар хэт жижиг.")
         q=(p-p[0])/scale
         bones=np.diff(q[1:].reshape(5,4,3),axis=1)
         axes=unit(bones)
@@ -215,13 +215,19 @@ def rank(frames,templates,method="temporal",instant=False):
         b=tpl["prototype"]
         if not dynamic and kind=="dynamic": b={k:v[len(v)//2:len(v)//2+1] for k,v in b.items()}
         score,groups=compare(a,b,dynamic,method in ("coordinates","dtw"))
-        candidates[tpl["label"]].append(dict(label=tpl["label"],score=score,groups=groups,kind=kind,id=tpl["id"],asset=tpl.get("asset")))
+        candidates[tpl["label"]].append(dict(label=tpl["label"],score=score,groups=groups,kind=kind,id=tpl["id"],performance=tpl.get("digest"),asset=tpl.get("asset")))
+    return aggregate(candidates.values())
+
+
+def aggregate(classes):
     ranked=[]
-    for entries in candidates.values():
-        entries.sort(key=lambda r:-r["score"])
-        best=dict(entries[0])
-        best["score"]=float(np.mean([r["score"] for r in entries[:CFG["aggregation_k"]]]))
-        ranked.append(best)
+    for entries in classes:
+        ordered=sorted(entries,key=lambda r:-r["score"])
+        distinct={}
+        for row in ordered:
+            distinct.setdefault(row.get("performance") or row["id"],row)
+        nearest=list(distinct.values())[:max(1,CFG["aggregation_k"])]
+        ranked.append(dict(nearest[0],score=float(np.mean([r["score"] for r in nearest]))))
     return sorted(ranked,key=lambda r:-r["score"])
 
 

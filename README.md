@@ -35,19 +35,21 @@ The detector asset is included. Its pinned upstream URL and SHA-256 are in the s
 4. Return to **Таних** and enable the webcam. Hold a static sign for about 500 ms. Perform a dynamic sign once and pause at its endpoint. A hand release can also finish the motion. To repeat a letter, briefly withdraw the hand, hold a neutral pose, or use **Үсэг нэмэх** to repeat the last confirmation.
 5. Review errors before adding another example. **Сайжруулах** disables an unsuitable template. **Бие даасан сорилоор баталсан** records a human validation claim with a note referencing independent evaluation evidence. Creating or enabling a template establishes no accuracy estimate.
 
-### Included five-character pilot
+### Static alphabet installation and webcam use
 
-The setup script installs **А, М, Т, Ш** (static) and **З** (dynamic) on CPU. For an existing checkout or the alternate uv install, run `.venv/bin/python -m src.pilot` once and restart the server. It skips existing references, including ones disabled after review. Each static prototype uses one genuine photograph. З uses all seven publisher-supplied animation frames in their original order at 500 ms intervals. The slower cadence applies only to decoding that reference. The original media, labels, pinned upstream revision and license are under [assets/references/pilot](assets/references/pilot/README.md). М and Т are a deliberately similar pair. All five depict one hand. Two-hand processing has software fixture coverage.
+Run `.venv/bin/python -m src.pilot` from the project root, then start `.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8765`. The offline installer checks each authorized file's SHA-256 and reports the outcome per letter. Use `--rebuild` to recalculate bundled descriptors while retaining review status. Local recordings and imported prototypes have separate identities.
 
-On **Таних**, press **Камер асаах**. Keep the wrist and fingertips in frame. Hold А, then try М with three downward fingers spread, Т with them together, and Ш with three fingers upright. Watch **Таамаглаж буй үсэг** for the candidate and **Таньсан үсэг** for the last confirmation. For З, inspect its seven-frame animation under **Өгөгдөл ба модел**, start in its first pose, trace the complete ordered movement, then pause for about a quarter second. A candidate can change without changing the text or confirmed reference.
+Review of the 35 labeled MNSL demonstrations identified 24 static, one-handed poses. Twelve have an enabled licensed photographic reference each: **А Г М Н П Т У Ү Х Ш Ю Я**. Four other photographs (**В Л О С**) failed full-hand landmark checks. For **Б Е Ж И Р Ф Ы Э** the licensed photograph's geometry or viewpoint could not be confidently reconciled with MNSL. See each entry in `config/alphabet.json`. Supply an authorized local clip or webcam recording and review its landmarks in **Өгөгдөл ба модел** before enabling it. **Ч** needs review of possible lateral motion. **Д Ё З Й К Ө Ц Щ Ъ Ь** are dynamic. No reviewed alphabet entry requires two hands.
 
-**Exploratory operating points.** The default acceptance floors are 0.83 for static and 0.80 for dynamic, with a minimum class margin of 0.025. At the initial 0.83 floor, the development photographs exposed false static accepts for А and Ш. Provisional class floors of 0.845 and a projected fingertip spread term were checked on these same development cases. On this installation the final preview accepted 41/45 labeled А frames and rejected 11/11 out-of-catalog photos, including one failed detection. Only two of the seven sparse same-signer А recordings produced a complete timed confirmation. The collector had discarded near-identical frames, so a preview success cannot establish a stable hold. No independent natural З test set was available.
+Open **Таних → Камер асаах**. Keep the wrist and fingertips visible, form a letter and hold it for at least half a second. Switch to a different pose to enter the next letter. Release the hand before deliberately repeating a letter. Inspect both the leading candidate and confirmed output. Similarity floors (0.83, with А/Ш at 0.845), margin (0.025) and tracking-loss tolerance (200 ms) are provisional. The static catalog lacks independent signer calibration.
+
+The default `recognition_mode` in `config/templates.json` is `static`. For a future mixed-mode experiment, set it to `mixed`, install the historical references with `.venv/bin/python -c 'from src.pilot import install; list(install())'`, and restart. The original З animation and stored prototypes remain available.
 
 **Live diagnostics.** The existing JPEG endpoint accepts a per-tab `stream_id` and monotonic capture time `t` in seconds. Its `template` result retains the leading and runner-up candidates, threshold, margin, component scores, prototype ID, usable frames, duration, movement, state, rejection reason, one-shot emission and last confirmed candidate. The server keeps bounded, expiring per-tab state; a change to enabled prototype revisions resets it. The browser keeps a bounded trace in memory. Expand the diagnostic panel and download its JSON immediately after a failed attempt. The export contains hand landmarks and timestamps. Each new camera session starts a fresh trace.
 
 The stored prototype format remains `prototype-v1`. The static spread cost is derived at comparison time from the existing shape coordinates. This update requires no migration or regeneration. Rolling back the app and configuration to the baseline commit restores the previous matcher against the same database.
 
-Reproduce this preview check with the original local database and the upstream alphabet folder at the pinned revision:
+Reproduce the historical four-static-class preview check with the original local database and the upstream alphabet folder at the pinned revision:
 
 ~~~bash
 .venv/bin/python scripts/check_static_pilot.py /path/to/sign-android/app/src/main/assets/catAlphabet data/local/static-pilot-check.json
@@ -67,11 +69,11 @@ Hands clipped by the image boundary, degenerate landmarks, long detection gaps a
 
 ### Pilot evaluation
 
-Start with three to five signer-verified classes, including a similar pair and one dynamic character. Include two-handed signs when an authorized reference supports them. Enroll reference performances in the workspace, then record independent webcam clips, preferably from different signers. Include neutral and out-of-vocabulary hand poses tagged `unknown`. Use a JSON array of records with keys `path`, `start`, `end`, `label` and optional anonymous `signer`. Paths are relative to the manifest. Store manifests and outputs under `data/local/`.
+Evaluate enabled static classes, including similar pairs such as М/Т and Н/Ү. Include two-handed signs when an authorized reference supports them. Enroll reference performances in the workspace, then record independent webcam clips, preferably from different signers. Include neutral and out-of-vocabulary hand poses tagged `unknown`. Use a JSON array of records with keys `path`, `start`, `end`, `label` and optional anonymous `signer`. Paths are relative to the manifest. Store manifests and outputs under `data/local/`.
 
 ~~~bash
 .venv/bin/python scripts/evaluate_templates.py data/local/pilot.json data/local/pilot-results.json
-# Replay existing timestamped SQLite recordings (read-only).
+# Replay existing timestamped SQLite recordings; append a summary to the research dashboard.
 .venv/bin/python scripts/evaluate_templates.py --recordings data/local/pilot-stream-evaluation.json
 ~~~
 
@@ -88,7 +90,7 @@ All four methods see the same labeled intervals. Coordinates and weighted frame 
 
 ## Source and supported classes
 
-The collection set contains **А Б В Г Ж И Л М Н О П С Т Ү Ш**. These 15 one-handed poses were checked against the labeled photographs on page 4 of *Архив, бичиг хэргийн ажилтан — Багшийн гарын авлага*, Ulaanbaatar, 2023, ISBN 978-9919-9942-6-6. Static eligibility is an interpretation of single poses without movement arrows on that chart. A fluent Mongolian signer should confirm local variants and supervise labels before a study. Other letters are explicitly marked dynamic or unverified. Published images require permission to copy, so the catalog links to the chart and provides a missing-local-reference state. [Handbook, page 4](https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4)
+The collection selector uses the reviewed static entries in the alphabet catalog. Fluent signer review is still needed for local variants and participant study labels.
 
 For a reviewed two-hand static sign set `hands` to 2, `kind` to `static`, and supply its source, description and examples. Restart after configuration edits and retrain after changing gesture definitions. The detector and feature schema already support two hands. The legacy frame-classifier collection and training paths exclude dynamic gestures. The template workspace and template practice support reviewed dynamic performances. An out-of-vocabulary moving gesture can pass through a familiar static pose and produce a false positive. Use held-out unknown gestures to measure this risk.
 

@@ -37,7 +37,7 @@ const segment=new DiagnosticTrace()
 const manager=templateManager({api,action,refresh,stream:()=>stream,cards:()=>state.cards,draw})
 let templateCount=0
 const lines=[[0,1,2,3,4],[0,5,6,7,8],[5,9,13,17,0],[9,10,11,12],[13,14,15,16],[17,18,19,20]]
-const kind={static:'Статик',dynamic:'Хөдөлгөөнт',unverified:'Баталгаажаагүй'}
+const kind={static:'Статик',dynamic:'Хөдөлгөөнт — дараагийн шат',unverified:'Баталгаажаагүй'}
 for(const [key,title] of Object.entries(names)){
   const b=button(title,()=>navigate(key));b.dataset.key=key;document.querySelector('nav').append(b)
 }
@@ -175,7 +175,7 @@ async function loop(id){
       $('similarity').textContent=best?.score.toFixed(3)??'—'
       $('certainty').textContent=result.label?'Үсэг баталгаажлаа':reasons[result.reason]??'Үсгийг таньж байна'
       $('rejection').textContent=result.reason?reasons[result.reason]??result.reason:'—'
-      manager.live(result.confirmed,result)
+      manager.live(['held','confirmed'].includes(result.state)?result.confirmed:null,result)
     }else{
       $('candidate').textContent=best?.label??'—';$('similarity').textContent='—';$('rejection').textContent='—'
       const gap=best?best.score-(r.scores[1]?.score??0):0
@@ -274,6 +274,12 @@ async function dashboard(){
   overview.append(el('p',new Set(rows.map(r=>r.participant_id)).size+' оролцогч · '+new Set(rows.map(r=>r.participant_id+'/'+r.session_id)).size+' сесс · '+rows.length+' бичлэг · '+rows.reduce((s,r)=>s+r.frames,0)+' кадр'))
   overview.append(el('p','20 бичлэгт хүрээгүй үсэг · '+labels.filter(l=>(counts[l]??0)<20).join(' ')))
   if(rows.length)plot(plots,'Үсэг тус бүрийн өгөгдөл',[{type:'bar',name:'Бичлэг',x:labels,y:labels.map(l=>counts[l]??0)},{type:'bar',name:'Кадр',x:labels,y:labels.map(l=>framesBy[l]??0)}])
+  for(const run of history.template_evaluations??[]){
+    plots.append(el('h3','Лавлах загварын үнэлгээ'),el('p',run.timestamp+' · '+run.scope+' · '+JSON.stringify(run.counts)))
+    table(plots,['Арга','Accuracy','Macro F1','Top 3','Unknown rejection','False acceptance','мс'],Object.entries(run.metrics).map(([k,v])=>[k,...[v.accuracy,v.macro_f1,v.top3,v.unknown_rejection,v.false_positive_rate,v.mean_match_ms].map(n=>n?.toFixed(3)??'—')]))
+    plot(plots,'Тогтворжуулсан танилтын алдаа',[{type:'heatmap',x:run.labels,y:run.labels,z:run.metrics.temporal.confusion}])
+    table(plots,['Үсэг','Precision','Recall','Бичлэг'],Object.entries(run.metrics.temporal.per_character).map(([l,v])=>[l,v.precision?.toFixed(3)??'—',v.recall?.toFixed(3)??'—',v.support]))
+  }
   const m=Object.entries(state.report.models??{})
   if(m.length){
     plot(plots,'Моделийн тестийн үзүүлэлт',['accuracy','macro F1'].map((k,i)=>({type:'bar',name:k,x:m.map(v=>v[0]),y:m.map(([,v])=>i?v.metrics['macro avg']['f1-score']:v.accuracy)})))

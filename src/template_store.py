@@ -6,7 +6,9 @@ import cv2
 import numpy as np
 from . import storage
 from .templates import SCHEMA, CFG, sequence, descriptor
-from .vision import detect
+from .vision import detect, ROOT
+
+ALPHABET=json.loads((ROOT/"config/alphabet.json").read_text())
 
 
 def extract(path,start,end):
@@ -50,11 +52,16 @@ def build(meta,frames):
                 prototype={k:v.tolist() for k,v in proto.items()})
 
 
-def save(meta,frames,ident=None):
+def save(meta,frames,ident=None,*,expected_revision=None,create_only=False):
     item=build(meta,frames)
     ident=ident or uuid4().hex
     meta={k:v for k,v in item.items() if k not in ("frames","prototype")}
     with storage.db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if expected_revision and not c.execute("SELECT 1 FROM prototypes WHERE id=? AND revision=?",(ident,expected_revision)).fetchone():
+            raise ValueError("Prototype changed during rebuild")
+        if create_only and c.execute("SELECT 1 FROM prototypes WHERE id=?",(ident,)).fetchone():
+            raise ValueError("Prototype already installed")
         c.execute("INSERT OR REPLACE INTO prototypes VALUES(?,?,?,?,?)",
                   (ident,json.dumps(meta),json.dumps(frames),json.dumps(item["prototype"]),uuid4().hex))
     return dict(id=ident,**meta)
@@ -75,9 +82,15 @@ def _load(path,ident,revision):
     return dict(**meta,id=ident,revision=revision,prototype={k:np.asarray(v) for k,v in json.loads(row["prototype"]).items()})
 
 
+def eligible(t):
+    card=ALPHABET.get(t["label"],{})
+    return (card.get("verification_status")=="publisher-reviewed" and card["kind"]==t["kind"]
+            and card["hands"]==t["hands"] and (t["kind"]=="static" or CFG["recognition_mode"]=="mixed"))
+
+
 def enabled():
     with storage.db() as c:keys=c.execute("SELECT id,revision FROM prototypes").fetchall()
-    return [tpl for ident,rev in keys if (tpl:=_load(str(storage.LOCAL),ident,rev)) is not None]
+    return [tpl for ident,rev in keys if (tpl:=_load(str(storage.LOCAL),ident,rev)) is not None and eligible(tpl)]
 
 
 def get(ident):

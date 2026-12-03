@@ -2,392 +2,508 @@
   "А": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/1.-А.mp4",
     "description": "Хуруунуудаа нугалж, эрхий хуруугаа хажууд нь байрлуулна.",
     "examples": [
       "аав",
       "багш",
       "ажил"
     ],
-    "asset": null
+    "asset": "/references/pilot/А.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "А.JPG",
+    "sha256": "07748b48b6bd21e33099668a6bb49091e570c0dfc8f41ff75cb9028466e69431"
   },
   "Б": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "Эрхий ба дунд хуруугаараа жижиг цагираг үүсгэж, долоовороо дээгүүр нь нугална.",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/2.-Б.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "багш",
       "объект"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Bent finger contact unclear in licensed photograph compared with MNSL."
   },
   "В": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/3.-В.mp4",
     "description": "Алгаа урагш харуулж, дөрвөн хуруугаа зэрэгцүүлэн тэнийлгэнэ.",
     "examples": [
       "аав",
       "өвөл",
       "өвөл"
     ],
-    "asset": null
+    "asset": "/references/pilot/В.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "В.JPG",
+    "sha256": "a09de39df80b667383cc84d84afee9caf278cf8a1855405d63c067e11490ecba",
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
   },
   "Г": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/4.-Г.mp4",
     "description": "Долоовороо доош, эрхий хуруугаа хажуу тийш чиглүүлнэ.",
     "examples": [
       "багш",
       "гэр",
       "зураг"
     ],
-    "asset": null
+    "asset": "/references/pilot/Г.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Г.JPG",
+    "sha256": "c4e755fc87ed05cf3cd2397d73eca65209d108cb7696082b807e48af6266cd2c"
   },
   "Д": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/5.-Д.mp4",
     "description": "",
     "examples": [
       "дүү"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Paired fingers rotate"
   },
   "Е": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/6.-Е.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "ерөөл",
       "объект"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Thumb contact obscured in licensed photograph compared with MNSL."
   },
   "Ё": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/7.-Ё.mp4",
     "description": "",
     "examples": [
       "ёс",
       "щётка"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Curled hand arcs"
   },
   "Ж": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "Тэнийлгэсэн хуруунуудаа нийлүүлж, гарыг хажуугаас нь харуулна.",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/8.-Ж.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "ажил",
       "ээж"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Finger direction differs in licensed photograph compared with MNSL."
   },
   "З": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/9.-З.mp4",
     "description": "",
     "examples": [
       "зураг",
       "пүүз"
     ],
-    "asset": null
+    "asset": "/references/pilot/З.gif",
+    "verification_status": "publisher-reviewed",
+    "rationale": "Finger traces a path",
+    "reference_file": "З.gif",
+    "sha256": "d8a1e78251846d9d5925159abff2034a21c6a987f0333bb04d16574da6788f9d"
   },
   "И": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "Алгаа урагш харуулж, дунд хуруугаа дээш сунгана.",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/10.-И.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "ажил",
       "ишиг",
       "кино"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Palm direction and finger configuration differ in licensed photograph compared with MNSL."
   },
   "Й": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/11.-Й.mp4",
     "description": "",
     "examples": [
       "сайн"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Hand rotates"
   },
   "К": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/12.-К.mp4",
     "description": "",
     "examples": [
       "кино",
       "щётка",
       "объект"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Paired fingers sweep"
   },
   "Л": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/13.-Л.mp4",
     "description": "Долоовор, дунд хуруугаа салгаж доош чиглүүлнэ.",
     "examples": [
       "өвөл",
       "ерөөл",
       "ажил"
     ],
-    "asset": null
+    "asset": "/references/pilot/Л.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Л.JPG",
+    "sha256": "915e2d31fec28aef96f5377ad986ac690d2dbe7ec510f506d43408867f086a29",
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
   },
   "М": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/14.-М.mp4",
     "description": "Гурван хуруугаа салгаж доош чиглүүлнэ.",
     "examples": [
       "лам",
       "мал",
       "ном"
     ],
-    "asset": null
+    "asset": "/references/pilot/М.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "М.JPG",
+    "sha256": "03b72aa6dbf77587af76fe7e4f699cafeb523e31f8dbd68acb421f048494cea1"
   },
   "Н": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/15.-Н.mp4",
     "description": "Долоовор, дунд, чигчий хуруугаа дээш сунгаж, ядам хуруугаа нугална.",
     "examples": [
       "сайн",
       "кино",
       "ном"
     ],
-    "asset": null
+    "asset": "/references/pilot/Н.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Н.JPG",
+    "sha256": "115e41a830f9b3a7667891bbd78ad158943b0eb377de5544b518bcdec03694ec"
   },
   "О": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/16.-О.mp4",
     "description": "Эрхий ба долооворын үзүүрийг нийлүүлж цагираг үүсгэнэ.",
     "examples": [
       "кино",
       "ном",
       "олон"
     ],
-    "asset": null
+    "asset": "/references/pilot/О.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "О.JPG",
+    "sha256": "4bdc57f1e8f219cdb32134b94fe613629b935fd9f4641530bb7e6162cc836779",
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
   },
   "Ө": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "kind": "dynamic",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/17.-Ө.mp4",
     "description": "",
     "examples": [
       "өвөл",
       "ерөөл",
       "өвөл"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Ring handshape oscillates"
   },
   "П": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/18.-П.mp4",
     "description": "Долоовор, дунд хуруугаа нийлүүлж доош чиглүүлнэ.",
     "examples": [
       "пүүз"
     ],
-    "asset": null
+    "asset": "/references/pilot/П.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "П.JPG",
+    "sha256": "11afead7d820bba90735dbd00fbb19e8dee33b6e3c1e79c718b7424758d92e95"
   },
   "Р": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/19.-Р.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "гэр",
       "ерөөл",
       "зураг"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Finger contact unclear in licensed photograph compared with MNSL."
   },
   "С": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/20.-С.mp4",
     "description": "Хуруу болон эрхий хуруугаа өөд өөдөөс нь нумлан зай үлдээнэ.",
     "examples": [
       "ёс",
       "сайн",
       "сар"
     ],
-    "asset": null
+    "asset": "/references/pilot/С.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "С.JPG",
+    "sha256": "a5d75c6c019b0117216b66656b53ffd63c912e2ef5fdcd1199f342ebf80e6b8a",
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
   },
   "Т": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/21.-Т.mp4",
     "description": "Гурван хуруугаа нийлүүлж доош чиглүүлнэ.",
     "examples": [
       "тал",
       "фото",
       "щётка"
     ],
-    "asset": null
+    "asset": "/references/pilot/Т.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Т.JPG",
+    "sha256": "d3faa40f042e54a5cdfa97c7dde9ec6d54dff45b6156ad3cc28abbd4c96d0428"
   },
   "У": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/22.-У.mp4",
     "description": "",
     "examples": [
       "зураг",
       "ус"
     ],
-    "asset": null
+    "asset": "/references/pilot/У.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "У.JPG",
+    "sha256": "4ca2dfcc2e2220a602df828f11e708777f70266f53c86d54fe4aab5bd8865a2a"
   },
   "Ү": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/23.-Ү.mp4",
     "description": "Долоовор, дунд хуруугаа салгаж дээш чиглүүлнэ.",
     "examples": [
       "дүү",
       "пүүз",
       "үүл"
     ],
-    "asset": null
+    "asset": "/references/pilot/Ү.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Ү.JPG",
+    "sha256": "f7b73d8cbf721cf32bc467d9cc2502a4dda0311a54f1854df4ab0da98a3601e3"
   },
   "Ф": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/24.-Ф.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "фото"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Thumb placement and camera angle unclear in licensed photograph compared with MNSL."
   },
   "Х": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/25.-Х.mp4",
     "description": "",
     "examples": [
       "хэл",
       "ахын"
     ],
-    "asset": null
+    "asset": "/references/pilot/Х.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Х.JPG",
+    "sha256": "5a1be1cfd208526cb659ed7a8d2b4a19ba9db58791b47d4e103016f09216b5e7"
   },
   "Ц": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/26.-Ц.mp4",
     "description": "",
     "examples": [
       "цас",
       "цэцэг"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Paired fingers descend"
   },
   "Ч": {
     "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/27.-Ч.mp4",
     "description": "",
     "examples": [
       "чулуу",
       "цэцэрлэгч"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "uncertain",
+    "rationale": "Short lateral displacement may be meaningful"
   },
   "Ш": {
     "kind": "static",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/28.-Ш.mp4",
     "description": "Гурван хуруугаа нийлүүлж дээш чиглүүлнэ.",
     "examples": [
       "багш",
       "ишиг",
       "шил"
     ],
-    "asset": null
+    "asset": "/references/pilot/Ш.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Ш.JPG",
+    "sha256": "1eeb407fb62fc57ae33f8631fc51fc946b485a652ac5a2afb7038e7d5f196c84"
   },
   "Щ": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/29.-Щ.mp4",
     "description": "",
     "examples": [
       "щётка"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Three fingers descend"
   },
   "Ъ": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/30.-Ъ.mp4",
     "description": "",
     "examples": [
       "объект"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Angular hand traces a path"
   },
   "Ы": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/31.-Ы.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "ахын"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Thumb extension differs in licensed photograph compared with MNSL."
   },
   "Ь": {
     "kind": "dynamic",
     "hands": 1,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/32.-Ь.mp4",
     "description": "",
     "examples": [
       "морь"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "Angular hand traces the opposite path"
   },
   "Э": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
-    "description": "",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/33.-Э.mp4",
+    "description": "Дохионы байрлалыг MNSL-ийн бичлэгээс харна уу.",
     "examples": [
       "гэр",
       "хэл",
       "цэцэг"
     ],
-    "asset": null
+    "asset": null,
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_issue": "Hand curvature differs in licensed photograph compared with MNSL."
   },
   "Ю": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/34.-Ю.mp4",
     "description": "",
     "examples": [
       "юм"
     ],
-    "asset": null
+    "asset": "/references/pilot/Ю.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Ю.JPG",
+    "sha256": "ffd82c0530451b196292f005568b57b829a0a2cb2be39e7810e45c0aaa391692"
   },
   "Я": {
-    "kind": "unverified",
-    "hands": null,
-    "source": "https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4",
+    "kind": "static",
+    "hands": 1,
+    "source": "https://mnsl.mn/wp-content/uploads/2024/07/35.-Я.mp4",
     "description": "",
     "examples": [
       "ямаа"
     ],
-    "asset": null
+    "asset": "/references/pilot/Я.JPG",
+    "verification_status": "publisher-reviewed",
+    "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
+    "reference_file": "Я.JPG",
+    "sha256": "a318f01bc3fc2f5a4da8590c4389ef89ac4c4ffc24fba09187b90a305a17f250"
   }
 }

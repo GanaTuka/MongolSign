@@ -63,7 +63,12 @@ def live(stream_id,t,hands,templates):
 
 @router.get("")
 def catalog():
-    return dict(items=store.catalog(),sources=sources,settings=CFG)
+    reports=storage.events("template_evaluation")
+    active=store.enabled()
+    current=sorted((t["id"],t["digest"]) for t in active)
+    latest=next((r for r in reversed(reports) if sorted((t["id"],t["digest"]) for t in r["templates"])==current),None)
+    evaluation=latest["metrics"]["temporal"]["per_character"] if latest else {}
+    return dict(items=store.catalog(),evaluation=evaluation,active=[t["id"] for t in active],sources=sources,settings=CFG)
 
 
 @router.post("/match")

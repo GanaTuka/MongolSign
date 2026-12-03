@@ -38,5 +38,7 @@
   "min_motion_similarity": 0.84,
   "endpoint_displacement_tolerance": 0.33,
   "static_wrist_jitter": 0.26,
-  "static_spread_weight": 0.15
+  "static_spread_weight": 0.15,
+  "recognition_mode": "static",
+  "min_palm_scale": 0.025
 }

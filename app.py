@@ -306,7 +306,7 @@ def research():
     sessions=storage.events("session")
     errors=Counter((a or "∅",b or "∅") for r in practice for a,b in r["baseline"]["errors"])
     misspellings=Counter(a for r in practice for a,b in aligned(tokens(r["target"]),tokens(r["raw"])) if a and a!=b)
-    return dict(practice=practice,evaluations=storage.events("evaluation"),sessions=sessions,
+    return dict(template_evaluations=storage.events("template_evaluation")[-1:],practice=practice,evaluations=storage.events("evaluation"),sessions=sessions,
                 confused=errors.most_common(),misspelled=misspellings.most_common(),
                 recognized=Counter("".join(s["raw"] for s in sessions).replace(" ","")).most_common(),
                 practiced=Counter(r["target"] for r in practice).most_common(),

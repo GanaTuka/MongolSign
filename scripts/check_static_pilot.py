@@ -14,8 +14,8 @@ from src.pilot import PREFIX
 
 
 def run(folder):
-    templates=[t for t in template_store.enabled() if t["asset"] and t["asset"].startswith(PREFIX)]
-    if len(templates)!=5:raise ValueError("Install and enable all five reference prototypes.")
+    templates=[t for t in template_store.enabled() if t["asset"] and t["asset"].startswith(PREFIX) and t["label"] in "АМТШ"]
+    if len(templates)!=4:raise ValueError("Install and enable the four historical static reference prototypes.")
     records=defaultdict(list)
     with storage.db() as c:
         for r in c.execute("SELECT recording_id,original FROM frames WHERE label='А' ORDER BY recording_id,frame_index"):
