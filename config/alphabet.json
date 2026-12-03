@@ -27,7 +27,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Bent finger contact unclear in licensed photograph compared with MNSL."
+    "reference_issue": "Bent finger contact unclear in licensed photograph compared with MNSL.",
+    "review_file": "Б.JPG",
+    "review_sha256": "5c74f2ef1ac08b99f2b3b452dfe6ba5e1c5d6766ea69d625f34ce2794f133d16"
   },
   "В": {
     "kind": "static",
@@ -44,7 +46,8 @@
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
     "reference_file": "В.JPG",
     "sha256": "a09de39df80b667383cc84d84afee9caf278cf8a1855405d63c067e11490ecba",
-    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай.",
+    "offline_recovery": true
   },
   "Г": {
     "kind": "static",
@@ -86,7 +89,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Thumb contact obscured in licensed photograph compared with MNSL."
+    "reference_issue": "Thumb contact obscured in licensed photograph compared with MNSL.",
+    "review_file": "Е.JPG",
+    "review_sha256": "e7a0e25eded0308fb1034816c53538d08beb90626c70a3259ab74c15d78e4654"
   },
   "Ё": {
     "kind": "dynamic",
@@ -113,7 +118,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Finger direction differs in licensed photograph compared with MNSL."
+    "reference_issue": "Finger direction differs in licensed photograph compared with MNSL.",
+    "review_file": "Ж.JPG",
+    "review_sha256": "165795d3424e072c6661585d21f65f764ca12efea761e6e343020db8e0f1de07"
   },
   "З": {
     "kind": "dynamic",
@@ -143,7 +150,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Palm direction and finger configuration differ in licensed photograph compared with MNSL."
+    "reference_issue": "Palm direction and finger configuration differ in licensed photograph compared with MNSL.",
+    "review_file": "И.JPG",
+    "review_sha256": "89cf11fa037c58378b5a986b43810d1e3280ff39742213788b9cb58f8b64a7f5"
   },
   "Й": {
     "kind": "dynamic",
@@ -186,7 +195,9 @@
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
     "reference_file": "Л.JPG",
     "sha256": "915e2d31fec28aef96f5377ad986ac690d2dbe7ec510f506d43408867f086a29",
-    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
+    "reference_issue": "",
+    "reviewed_landmarks_sha256": "f7fdc6c528b172cf0e11bbdde5637be286a9a4421dae2f210aabeec65ee8ca82",
+    "offline_recovery": true
   },
   "М": {
     "kind": "static",
@@ -235,7 +246,8 @@
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
     "reference_file": "О.JPG",
     "sha256": "4bdc57f1e8f219cdb32134b94fe613629b935fd9f4641530bb7e6162cc836779",
-    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
+    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай.",
+    "offline_recovery": true
   },
   "Ө": {
     "kind": "dynamic",
@@ -278,7 +290,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Finger contact unclear in licensed photograph compared with MNSL."
+    "reference_issue": "Finger contact unclear in licensed photograph compared with MNSL.",
+    "review_file": "Р.JPG",
+    "review_sha256": "3a0048cf1d35f83f85da732f7f7d34c59c97aa13ffb2289389b41b561d6a2532"
   },
   "С": {
     "kind": "static",
@@ -295,7 +309,9 @@
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
     "reference_file": "С.JPG",
     "sha256": "a5d75c6c019b0117216b66656b53ffd63c912e2ef5fdcd1199f342ebf80e6b8a",
-    "reference_issue": "Гарын цэгүүд бүрэн илрээгүй. Шинэ лавлах бичлэг шаардлагатай."
+    "reference_issue": "",
+    "reviewed_landmarks_sha256": "9281e84ed60ad2f25a127c17eef6a85c44f48cab9bb0290a631217195a02d551",
+    "offline_recovery": true
   },
   "Т": {
     "kind": "static",
@@ -355,7 +371,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Thumb placement and camera angle unclear in licensed photograph compared with MNSL."
+    "reference_issue": "Thumb placement and camera angle unclear in licensed photograph compared with MNSL.",
+    "review_file": "Ф.JPG",
+    "review_sha256": "de2cdd2b2607aa800247a39557bcae1d1c4fa3aeee152bb12b5ca1cd32f89ba2"
   },
   "Х": {
     "kind": "static",
@@ -386,7 +404,7 @@
     "rationale": "Paired fingers descend"
   },
   "Ч": {
-    "kind": "unverified",
+    "kind": "static",
     "hands": 1,
     "source": "https://mnsl.mn/wp-content/uploads/2024/07/27.-Ч.mp4",
     "description": "",
@@ -395,8 +413,19 @@
       "цэцэрлэгч"
     ],
     "asset": null,
-    "verification_status": "uncertain",
-    "rationale": "Short lateral displacement may be meaningful"
+    "verification_status": "user-confirmed",
+    "rationale": "Project owner confirmed static classification on 2026-12-04; this does not verify the licensed photo.",
+    "review_history": [
+      {
+        "kind": "unverified",
+        "verification_status": "uncertain",
+        "rationale": "Short lateral displacement may be meaningful",
+        "source": "https://mnsl.mn/wp-content/uploads/2024/07/27.-Ч.mp4"
+      }
+    ],
+    "reference_issue": "Finger direction and thumb contact require signer review against MNSL.",
+    "review_file": "Ч.JPG",
+    "review_sha256": "b69c651da9aa74501bf676dfef7a1032d2beced34a25236e08214e63ac1156e1"
   },
   "Ш": {
     "kind": "static",
@@ -449,7 +478,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Thumb extension differs in licensed photograph compared with MNSL."
+    "reference_issue": "Thumb extension differs in licensed photograph compared with MNSL.",
+    "review_file": "Ы.JPG",
+    "review_sha256": "da7db3ba098531abefbc38429eeb95a8ebf4c5332ac89c2059d49a0cb828d7c7"
   },
   "Ь": {
     "kind": "dynamic",
@@ -476,7 +507,9 @@
     "asset": null,
     "verification_status": "publisher-reviewed",
     "rationale": "One articulating hand maintains the labeled pose through the central portion of the MNSL clip.",
-    "reference_issue": "Hand curvature differs in licensed photograph compared with MNSL."
+    "reference_issue": "Hand curvature differs in licensed photograph compared with MNSL.",
+    "review_file": "Э.JPG",
+    "review_sha256": "bec309a37caba74164e31d8ce99b0b42c10645fd377d2e7883f28ff40dbf4648"
   },
   "Ю": {
     "kind": "static",

@@ -128,11 +128,11 @@ def test_full_static_catalog(tmp_path,monkeypatch):
     from src.recognition import replay
     monkeypatch.setattr(storage,"LOCAL",tmp_path)
     results=pilot.install_catalog()
-    assert len(results)==35 and sum(c["kind"]=="static" for c in store.ALPHABET.values())==24
+    assert len(results)==35 and sum(c["kind"]=="static" for c in store.ALPHABET.values())==25
     assert {l for l,r in results.items() if r=="dynamic"}==set("ДЁЗЙКӨЦЩЪЬ")
     pilot.enroll("З.gif")
     enabled=store.enabled()
-    assert {t["label"] for t in enabled}==set("АГМНПТУҮХШЮЯ")
+    assert {t["label"] for t in enabled}==set("АГЛМНПСТУҮХШЮЯ")
     rng=np.random.default_rng(42)
     for t in enabled:
         hand=store.get(t["id"])["frames"][0]["hands"][0]
@@ -147,7 +147,7 @@ def test_full_static_catalog(tmp_path,monkeypatch):
     assert not any(r.startswith("generated") for r in second.values())
     pilot.install_catalog(rebuild=True)
     assert store.get(reviewed["id"])["status"]=="needs_improvement"
-    assert len(store.catalog())==13
+    assert len(store.catalog())==24
     monkeypatch.setitem(store.ALPHABET["А"],"sha256","incorrect")
     assert pilot.install_catalog()["А"].startswith("failed: Reference SHA")
     monkeypatch.setitem(store.ALPHABET["А"],"reference_file","missing.JPG")

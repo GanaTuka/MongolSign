@@ -90,7 +90,7 @@ def _load(path,ident,revision):
 
 def eligible(t):
     card=ALPHABET.get(t["label"],{})
-    return (card.get("verification_status")=="publisher-reviewed" and card["kind"]==t["kind"]
+    return (card.get("verification_status") in ("publisher-reviewed","user-confirmed") and card["kind"]==t["kind"]
             and card["hands"]==t["hands"] and (t["kind"]=="static" or CFG["recognition_mode"]=="mixed"))
 
 

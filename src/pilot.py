@@ -61,15 +61,20 @@ def install_catalog(rebuild=False):
         if card["kind"]!="static":
             results[label]=card["kind"]
             continue
-        filename=card.get("reference_file")
+        filename=card.get("reference_file") or card.get("review_file")
         if not filename:
             results[label]="pending: "+card["reference_issue"]
             continue
         old=existing.get(PREFIX+filename)
         try:
             digest=template_store.file_hash(ROOT/"assets/references/pilot"/filename)
-            if digest!=card["sha256"]:raise ValueError("Reference SHA-256 mismatch")
-            if old and not rebuild:
+            if digest!=(card.get("sha256") or card.get("review_sha256")):raise ValueError("Reference SHA-256 mismatch")
+            if card.get("review_file") or card.get("offline_recovery"):
+                from .reference_images import bundled
+                row=bundled(label)
+                results[label]=("failed: "+row["reason"] if row["status"]=="failed" else
+                                ("installed: " if old else "generated: ")+row["status"])
+            elif old and not rebuild:
                 if old["digest"]!=digest or old["schema"]!=template_store.SCHEMA:
                     raise ValueError("Stored reference incompatible; inspect before --rebuild")
                 results[label]="installed: "+old["status"]

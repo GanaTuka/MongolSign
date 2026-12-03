@@ -1,10 +1,10 @@
 const $=id=>document.getElementById(id)
 const states={draft:'Загвар үүссэн · шалгах',enabled:'Танилт идэвхтэй',validated:'Шалгалтын баримттай',needs_improvement:'Сайжруулах шаардлагатай'}
 export function templateManager({api,action,refresh,stream,cards,draw}){
-  let catalog,asset='',item=null,recorder=null,lastLive=''
+  let photos=[],catalog,asset='',item=null,recorder=null,lastLive=''
   const listen=(id,event,fn)=>$(id).addEventListener(event,()=>action(fn))
   function displayMedia(url,video,picture){
-    const isPicture=/\.(jpg|gif)$/i.test(url??'')
+    const isPicture=/\.(jpe?g|png|webp|gif)$/i.test(url??'')
     for(const [id,show] of [[picture,isPicture],[video,!isPicture]]){
       const node=$(id);node.hidden=!url||!show
       if(node.hidden)node.removeAttribute('src');else node.src=url
@@ -26,6 +26,9 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     const rows=catalog.items.filter(x=>x.label===label)
     const card=cards()[label],metric=catalog.evaluation?.[label]
     $('tState').textContent=[coverage(label),card.hands+' гар',rows.length+' загвар',card.reference_issue,metric?.support ? "Recall "+metric.recall.toFixed(3)+" · "+metric.support+" бичлэг" : "Үнэлгээний бичлэг алга"].filter(Boolean).join(' · ')
+    showPhoto(null)
+    const failed=photos.filter(r=>r.status==='failed'&&r.label===label)
+    $('photoFailures').replaceChildren(...failed.map(r=>{const b=document.createElement('button');b.textContent='Дахин оролдох · '+r.digest.slice(0,8);b.onclick=()=>action(()=>retry(r));return b}))
     const picture=$('officialPhoto')
     picture.hidden=!card.reference_file
     if(card.reference_file)picture.src='/references/pilot/'+encodeURIComponent(card.reference_file)
@@ -64,12 +67,35 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
     item=await api('templates/'+id);media(item.asset)
     for(const [id,k] of Object.entries({tStart:'start',tEnd:'end',tKind:'kind',tHands:'hands',tSource:'source',tLicense:'license',tSigner:'signer'}))$(id).value=item[k]??''
     $('tNote').value=item.review??'';$('tPerm').checked=true
-    $('tGenerate').hidden=!item.asset;$('tGenerate').textContent='Интервалыг дахин боловсруулах'
+    $('tGenerate').hidden=!item.asset||!!item.extraction;$('tGenerate').textContent='Интервалыг дахин боловсруулах'
     $('tReview').hidden=false;$('tFrame').max=item.frames.length-1;$('tFrame').value=Math.floor(item.frames.length/2)
     const q=item.quality
     $('tQuality').textContent=states[item.status]+' · '+q.usable+' сайн кадр · '+q.rejected+' хассан · хөдөлгөөн '+q.motion.toFixed(2)
-    preview()
+    preview();showPhoto(item.extraction?{...item,...item.extraction}:null)
   }
+  function showPhoto(r){
+    for(const [id,url] of [['photoOriginal',r?.asset],['photoOverlay',r?.overlay]]){
+      const img=$(id);img.hidden=!url;if(url)img.src=url;else img.removeAttribute('src')
+    }
+    $('photoResult').textContent=r?['Амжилттай оролдлого · '+(r.valid??'—')+' / '+(r.attempts??'—'),'Ашигласан боловсруулалтын арга · '+(r.method??'—'),r.reason,r.errors&&JSON.stringify(r.errors),r.status==='failed'?'Шинэ зураг эсвэл камерын бичлэг ашиглана уу.':''].filter(Boolean).join('\n'):''
+  }
+  async function retry(r){
+    const out=await api('templates/photos/retry?'+new URLSearchParams(r?{digest:r.digest}:{label:$('tLabel').value}),'POST')
+    await refresh();if(out.id)await inspect(out.id);else showPhoto(out)
+  }
+  listen('photoRetry','click',()=>retry(null))
+  listen('photoAll','click',async()=>{for(const r of photos.filter(r=>r.status==='failed'))await retry(r)})
+  listen('photoFiles','change',async()=>{
+    permitted();const errors=[],source=$('tSource').value,permission=$('tLicense').value
+    for(const file of $('photoFiles').files){
+      try{
+        const q=new URLSearchParams({filename:file.name,source,permission,authorized:true})
+        const r=await api('templates/photos/import?'+q,'POST',file)
+        await refresh();if(r.id){const data=await api('templates/'+r.id);$('tLabel').value=data.label;render();await inspect(r.id)}else showPhoto(r)
+      }catch(e){errors.push(file.name+' · '+e.message)}
+    }
+    $('photoFiles').value='';if(errors.length)throw Error(errors.join(' / '))
+  })
   listen('tLabel','change',newItem);listen('tNew','click',newItem);listen('tFrame','input',preview)
   function permitted(){if(!$('tPerm').checked)throw Error('Ашиглах эрхээ баталгаажуулна уу.')}
   async function upload(blob){
@@ -118,7 +144,7 @@ export function templateManager({api,action,refresh,stream,cards,draw}){
   return {
     inspect,
     async load(){
-      catalog=await api('templates')
+      catalog=await api('templates');photos=await api('templates/photos/history')
       const label=$('tLabel').value
       $('tLabel').replaceChildren(...Object.keys(cards()).map(k=>new Option(k,k)))
       if(label)$('tLabel').value=label

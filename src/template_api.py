@@ -1,8 +1,9 @@
 import json
+from PIL import Image
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, Query
 from pydantic import BaseModel, Field
 from . import storage, template_store as store
 from .templates import CFG
@@ -155,3 +156,50 @@ def rebuild_pilot(ident:str):
     if not (item.get("asset") or "").startswith(pilot.PREFIX):
         raise ValueError("Эх лавлах файл шаардлагатай.")
     return pilot.enroll(Path(item["asset"]).name,ident)
+
+
+@router.post("/photos/import")
+async def import_photo(request:Request,filename:str,source:str=Query(min_length=1,max_length=500),
+                       permission:str=Query(min_length=1,max_length=500),authorized:bool=False):
+    from . import reference_images as images
+    import re
+    import hashlib
+    from starlette.concurrency import run_in_threadpool
+    if not authorized or not permission.strip() or not source.strip():raise ValueError("Зургийн эх сурвалж, ашиглах эрх шаардлагатай.")
+    tokens=re.findall(r"[А-ЯЁӨҮ]+",Path(filename).stem.upper())
+    labels=[s for s in tokens if s in store.ALPHABET]
+    if len(labels)!=1 or store.ALPHABET[labels[0]]["kind"]!="static":raise ValueError("Файлын нэрэнд нэг статик үсэг оруулна уу.")
+    data=bytearray()
+    async for chunk in request.stream():
+        if len(data)+len(chunk)>12_000_000:raise ValueError("Зураг хэт том.")
+        data.extend(chunk)
+    try:_,ext=images.decode(data)
+    except (OSError,Image.DecompressionBombError) as exc:raise ValueError("Зураг уншиж чадсангүй.") from exc
+    folder=storage.LOCAL/"references";folder.mkdir(exist_ok=True)
+    path=folder/(hashlib.sha256(data).hexdigest()+"."+ext)
+    if not path.exists():
+        from tempfile import NamedTemporaryFile
+        with NamedTemporaryFile(dir=folder,delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(path)
+    return await run_in_threadpool(images.process,path,labels[0],"/media/"+path.name,source,permission)
+
+
+@router.get("/photos/history")
+def photo_history():
+    return list({r["digest"]:r for r in storage.events("photo_extraction")}.values())
+
+
+@router.post("/photos/retry")
+def retry_photo(label:str="",digest:str=""):
+    from . import reference_images as images
+    if digest:
+        record=next((r for r in photo_history() if r["digest"]==digest),None)
+        if not record:raise ValueError("Зураг олдсонгүй.")
+        if record["asset"].startswith("/media/"):
+            path=storage.LOCAL/"references"/Path(record["asset"]).name
+            if store.file_hash(path)!=digest:raise ValueError("Image digest mismatch")
+            return images.process(path,record["label"],record["asset"],record["source"],record["license"])
+        label=record["label"]
+    if label not in store.ALPHABET or store.ALPHABET[label]["kind"]!="static":raise ValueError("Статик үсэг сонгоно уу.")
+    return images.bundled(label)
