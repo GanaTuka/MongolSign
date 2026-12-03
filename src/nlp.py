@@ -12,7 +12,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 WORD = re.compile(r"[а-яёөү]+",re.I)
-METHODS = ("raw","frequency","distance","character","context")
+METHODS = ("raw","frequency","distance","character","context","hybrid")
+
+
+WEIGHTS=json.loads((Path(__file__).resolve().parents[1]/"config/text_mining.json").read_text())
 
 
 def normalize(text):
@@ -114,6 +117,16 @@ class Language:
         return (self.tri[h[-2],h[-1],w]+big)/(self.tri_context[h[-2],h[-1]]+1)
 
     def correct(self,text,method="context",limit=2,alternatives=None):
+        if method=="raw":return text
+        # Browser evidence uses UTF-16 offsets. NFC can also shorten a decomposed prefix.
+        if alternatives and method=="hybrid":
+            positions={}
+            offset=0
+            for i,ch in enumerate(text):
+                if offset in alternatives:
+                    positions[len(unicodedata.normalize("NFC",text[:i]))]=alternatives[offset]
+                offset+=2 if ord(ch)>0xffff else 1
+            alternatives=positions
         history=[]
         def replace(m):
             original=m.group()
@@ -130,13 +143,19 @@ class Language:
                     if method=="frequency": score=math.log1p(n)
                     elif method=="distance": score=-d+.001*math.log1p(n)
                     else:
-                        score=-2*d+.3*math.log1p(n)+.55*self.char_score(v)
-                        if method=="context":
-                            score+=.8*math.log(self.context(history,v))
-                            if alternatives and len(w)==len(v):
-                                for i,(a,b) in enumerate(zip(w,v)):
-                                    if a!=b and b.upper() in alternatives.get(m.start()+i,[]):
-                                        score+=.7
+                        score=-WEIGHTS["edit"]*d+WEIGHTS["frequency"]*math.log1p(n)+WEIGHTS["character"]*self.char_score(v)
+                        if method in ("context","hybrid"):
+                            score+=WEIGHTS["context"]*math.log(self.context(history,v))
+                        if method=="hybrid" and alternatives:
+                            offset=0
+                            for observed,candidate in aligned(w,v):
+                                if observed and candidate and observed!=candidate:
+                                    event=alternatives.get(m.start()+offset,{})
+                                    if isinstance(event,dict) and event.get("letter","").lower()==observed:
+                                        scores={r["label"].lower():r["score"] for r in event["candidates"]}
+                                        if candidate in scores and observed in scores:
+                                            score+=WEIGHTS["visual"]*max(0,1-abs(scores[observed]-scores[candidate]))
+                                offset+=observed is not None
                     choices.append((score,v,d))
                 choices.sort(reverse=True)
                 if choices:
@@ -146,18 +165,30 @@ class Language:
             history.append(chosen)
             if chosen==w: return original
             return chosen.upper() if original.isupper() else chosen.capitalize() if original.istitle() else chosen
-        return normalize(WORD.sub(replace,unicodedata.normalize("NFC",text)))
+        return WORD.sub(replace,unicodedata.normalize("NFC",text))
+
+    def complete(self,text):
+        match=re.search(WORD.pattern+r"$",text,re.I)
+        if not match:return []
+        prefix=match.group().lower();history=tokens(text[:match.start()])
+        candidates=((.4*math.log1p(n)+.3*self.char_score(w)+.8*math.log(self.context(history,w)),w)
+                    for w,n in self.words.items() if w.startswith(prefix) and w!=prefix)
+        return [w for _,w in sorted(candidates,reverse=True)[:5]]
+
+    def next_words(self,history):
+        return sorted(self.words,key=lambda w:(self.tri[(*history[-2:],w)] if len(history)>=2 else 0,
+                      self.bi[history[-1],w] if history else 0,self.words[w],w),reverse=True)[:5]
 
     def analyze(self,text,limit=2,alternatives=None):
         start=perf_counter()
-        corrected=self.correct(text,limit=limit,alternatives=alternatives)
+        corrected=self.correct(text,"hybrid",limit=limit,alternatives=alternatives)
         h=tokens(corrected)
         ranked=sorted(((self.context(h,w),w) for w in self.words),reverse=True)[:5]
         related=[]
         if self.indices and h:
             scores=sum(cosine_similarity(v.transform([text]),matrix)[0] for v,matrix in self.indices)/2
             related=[(self.lines[i],float(scores[i])) for i in scores.argsort()[::-1][:3] if scores[i]>0]
-        return dict(raw=text,corrected=corrected,suggestions=[(w,s) for s,w in ranked],related=related,
+        return dict(raw=text,corrected=corrected,completion=self.complete(text),next_words=self.next_words(h) if text and not WORD.match(text[-1]) else [],suggestions=[(w,s) for s,w in ranked],related=related,
                     latency_ms=(perf_counter()-start)*1000,corpus=self.digest)
 
     def similarity(self,left,right):
@@ -169,16 +200,16 @@ class Language:
         return sum(scores)/len(scores)
 
     def artifact(self):
-        return dict(digest=self.digest,lines=len(self.lines),vocabulary=dict(self.words),characters=dict(self.chars),
+        return dict(digest=self.digest,lines=len(self.lines),tokens=self.total_words,unique_words=len(self.words),vocabulary=dict(self.words),characters=dict(self.chars),
                     character_trigrams=dict(self.grams),bigrams={" ".join(k):v for k,v in self.bi.items()},
                     trigrams={" ".join(k):v for k,v in self.tri.items()})
 
 
-def experiment(engine,ref,raw):
+def experiment(engine,ref,raw,alternatives=None):
     result={}
     for method in METHODS:
         start=perf_counter()
-        output=engine.correct(raw,method)
+        output=engine.correct(raw,method,alternatives=alternatives)
         elapsed=(perf_counter()-start)*1000
         before=aligned(tokens(ref),tokens(raw))
         # All correction methods preserve the number and ordering of input tokens.

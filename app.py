@@ -18,6 +18,7 @@ from PIL import Image
 import plotly
 from src import calibration, storage, ml, template_api, template_store
 from src.templates import decision, rank
+from src.text_study import study, expansion, DEFAULT_SHORT
 from src.nlp import Language, read_lines, experiment, aligned, tokens
 from src.vision import ROOT, detect
 
@@ -214,26 +215,67 @@ async def corpus(request:Request,format:Literal["txt","csv"]):
     return {"lines":len(engine.lines)}
 
 
+def abbreviations():
+    values=DEFAULT_SHORT.copy()
+    for item in storage.events("shorthand"):
+        if item["value"]:values[item["key"]]=item["value"]
+        else:values.pop(item["key"],None)
+    return values
+
+
+class Mapping(BaseModel):
+    key:str=Field(min_length=1,max_length=40)
+    value:str=Field(max_length=120)
+
+
+@app.get("/api/shorthand")
+def shorthand():
+    return abbreviations()
+
+
+@app.put("/api/shorthand")
+def update_shorthand(m:Mapping):
+    key=" ".join(tokens(m.key))
+    if not key:raise ValueError("Товчлол оруулна уу.")
+    storage.event("shorthand",dict(key=key,value=m.value.strip()))
+    return abbreviations()
+
+
+class Candidate(BaseModel):
+    label:str=Field(min_length=1,max_length=1)
+    score:float=Field(allow_inf_nan=False)
+
+
+class Evidence(BaseModel):
+    letter:str=Field(min_length=1,max_length=1)
+    candidates:list[Candidate]=Field(max_length=5)
+    margin:float|None=Field(default=None,allow_inf_nan=False)
+    event_id:str=Field(min_length=1,max_length=100)
+
+
 class Text(BaseModel):
     raw:str=Field(max_length=1000)
-    alternatives:dict[int,list[str]]=Field(default_factory=dict,max_length=1000)
+    alternatives:dict[int,Evidence|list[str]]=Field(default_factory=dict,max_length=1000)
     limit:int=Field(default=2,ge=1,le=3)
 
 
 @app.post("/api/text")
 def analyze(t:Text):
-    return engine.analyze(t.raw,t.limit,t.alternatives)
+    return dict(**engine.analyze(t.raw,t.limit,t.model_dump()["alternatives"]),abbreviation=expansion(t.raw,abbreviations()))
 
 
 class Session(Text):
     accepted:str|None=Field(default=None,max_length=1000)
+    intended:str=Field(default="",max_length=1000)
+    input_mode:Literal["camera","manual","mixed"]="manual"
+    actions:list[dict]=Field(default_factory=list,max_length=2000)
     model:str=""
     timing:dict[str,float]=Field(default_factory=dict)
 
 
 @app.post("/api/sessions")
 def save_session(s:Session):
-    result=engine.analyze(s.raw,s.limit,s.alternatives)
+    result=engine.analyze(s.raw,s.limit,s.model_dump()["alternatives"])
     storage.event("session",dict(**s.model_dump(),analysis=result))
     return {"saved":True}
 
@@ -243,19 +285,19 @@ class Benchmark(Text):
     source:Literal["real","synthetic"]
 
 
-def benchmark(ref,raw,source):
+def benchmark(ref,raw,source,alternatives=None):
     if not tokens(ref): raise ValueError("Жишиг текст шаардлагатай.")
     obj=engine
     result=dict(reference=ref,raw=raw,source=source,corpus=obj.digest,
                 training_overlap=tokens(ref) in [tokens(s) for s in obj.lines],
-                methods=experiment(obj,ref,raw))
+                alternatives=alternatives or {},methods=experiment(obj,ref,raw,alternatives))
     storage.event("evaluation",result)
     return result
 
 
 @app.post("/api/evaluation")
 def evaluate(b:Benchmark):
-    return benchmark(b.reference,b.raw,b.source)
+    return benchmark(b.reference,b.raw,b.source,b.model_dump()["alternatives"])
 
 
 def targets(level,model,profile="general",participant=""):
@@ -293,13 +335,28 @@ def finish(key:str,t:Text):
         if not row: raise ValueError("Дасгал олдсонгүй.")
         r=json.loads(row[0])
         elapsed=(datetime.fromisoformat(storage.now())-datetime.fromisoformat(r["started"])).total_seconds()
-        evaluation=dict(reference=r["target"],raw=t.raw,methods=experiment(engine,r["target"],t.raw),
+        evaluation=dict(reference=r["target"],raw=t.raw,alternatives=t.model_dump()["alternatives"],methods=experiment(engine,r["target"],t.raw,t.model_dump()["alternatives"]),
                         corpus=engine.digest,source="real",training_overlap=tokens(r["target"]) in [tokens(s) for s in engine.lines])
         result=dict(**r,raw=t.raw,seconds=elapsed,baseline=evaluation["methods"]["raw"],
                     corrected=evaluation["methods"]["context"],reference_similarity=engine.similarity(t.raw,r["target"]),related=engine.analyze(t.raw)["related"])
         c.executemany("INSERT INTO events VALUES(NULL,?,?,?)",[(k,storage.now(),json.dumps(v)) for k,v in
                       [("practice",result),("evaluation",evaluation)]])
     return result
+
+
+@app.get("/api/text-study")
+def text_study():
+    real=[]
+    for r in storage.events("evaluation"):
+        if r.get("source")=="real":
+            real.append(dict(reference=r["reference"],raw=r["raw"],alternatives={int(k):v for k,v in r.get("alternatives",{}).items()},
+                             errors=r["methods"]["raw"]["errors"]))
+    for s in storage.events("session"):
+        if s.get("intended") and s.get("input_mode")=="camera":
+            real.append(dict(reference=s["intended"],raw=s["raw"],alternatives={int(k):v for k,v in s.get("alternatives",{}).items()},
+                             errors=aligned(s["intended"],s["raw"])))
+    enabled={t["label"] for t in template_store.enabled() if t["kind"]=="static"}
+    return study(engine,enabled,real,abbreviations())
 
 
 @app.get("/api/research")

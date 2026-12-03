@@ -1,3 +1,4 @@
+import {TextBuffer} from './text_buffer.mjs'
 import {templateManager} from './templates.js'
 import {DiagnosticTrace,reasons} from './segment.mjs'
 import {Stabilizer} from './stability.mjs'
@@ -29,9 +30,10 @@ function table(parent,headers,rows){
 }
 function button(title,fn){const b=el('button',title);b.onclick=()=>action(fn);return b}
 const names={live:'Таних',learn:'Сурах',practice:'Дасгал',data:'Өгөгдөл ба модел',research:'Судалгаа'}
-let page='live',state,history,stream=null,generation=0,inflight=false,lastLabel=null,frames=null,exercise=null,attempt='',accepted=null,textResult=null,textVersion=0
+let page='live',state,history,stream=null,generation=0,inflight=false,lastLabel=null,frames=null,exercise=null,attempt='',textResult=null,textVersion=0
 let recordingId=null,saving=false
-let timing={},timingN=0,lastTime=0,cameraFPS=null,cameraStart=null,lastScores=[],letterAlternatives={}
+let timing={},timingN=0,lastTime=0,cameraFPS=null,cameraStart=null,lastScores=[],practiceEvidence={}
+const buffer=new TextBuffer()
 const stable=new Stabilizer(),video=document.querySelector('.stage video'),capture=el('canvas')
 const segment=new DiagnosticTrace()
 const manager=templateManager({api,action,refresh,stream:()=>stream,cards:()=>state.cards,draw})
@@ -204,12 +206,12 @@ async function loop(id){
       status=stable.update(lastLabel,r.hands.length,now,Number($('cooldown').value))
       $('certainty').textContent=!r.hands.length?'Гар илрээгүй':!best?(r.model_issue??'Таних боломжгүй'):(lastLabel?'':'Эргэлзээтэй · ')+(r.scale==='vote'?'Санал '+Math.round(best.score*100)+'%':'SVM зөрүү '+gap.toFixed(2))
     }
-    lastScores=r.scores.slice(1).map(s=>s.label)
+    lastScores=r.scores.slice(0,5).map(({label,score})=>({label,score}))
     $('stability').value=status.ratio;$('prediction').textContent=lastLabel??'—'
     $('alternatives').textContent=r.scores.slice(1,4).map(x=>x.label+' '+x.score.toFixed(2)).join(' · ')
     $('telemetry').textContent=r.hands.length+' гар · '+fps.toFixed(1)+' FPS'
     if(status.append&&page==='live'&&!$('manual').checked)appendLetter(status.append)
-    if(status.append&&page==='practice'&&exercise){attempt=(attempt+status.append).slice(0,1000);$('attempt').textContent=attempt}
+    if(status.append&&page==='practice'&&exercise){practiceEvidence[attempt.length]=evidence(status.append);attempt=(attempt+status.append).slice(0,1000);$('attempt').textContent=attempt}
     if(frames&&!saving&&frames.length<150){frames.push({hands:r.hands,timestamp:new Date().toISOString()});$('count').textContent=frames.length+' / 150 кадр';persistDraft()}
   }catch(e){if(id===generation){stop();message(e.message)}}
   finally{inflight=false}
@@ -221,24 +223,69 @@ on('traceExport',()=>{
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 })
 on('model',()=>{stable.reset();segment.reset();lastLabel=null;manager.live(null,null);modelStatus()},'change')
+function evidence(letter){
+  const candidates=lastScores.filter(x=>Number.isFinite(x.score))
+  return {event_id:crypto.randomUUID(),letter,candidates,margin:candidates.length>1?candidates[0].score-candidates[1].score:null}
+}
 function appendLetter(letter){
-  letterAlternatives[$('raw').value.length]=lastScores
-  return setRaw($('raw').value+letter)
+  if(buffer.raw.length>=1000)return
+  buffer.edit(buffer.raw.length,buffer.raw.length,letter,evidence(letter));return renderText()
 }
-async function setRaw(text){
-  for(const k of Object.keys(letterAlternatives))if(+k>=text.length)delete letterAlternatives[k]
-  const version=++textVersion
-  $('raw').value=text.slice(0,1000);accepted=null;textResult=null;$('accepted').textContent='';$('corrected').textContent='—';$('suggestions').textContent='—'
-  if(!$('auto').checked||!text)return
-  await action(async()=>{const r=await api('text','POST',{raw:$('raw').value,alternatives:letterAlternatives});if(version!==textVersion)return
-    textResult=r;$('corrected').textContent=r.corrected;$('suggestions').textContent=r.suggestions.map(([w,p])=>w+' '+p.toFixed(2)).join(' · ')})
+function approve(start,end,value,kind){
+  if(buffer.enhanced.length+value.length-(end-start)>1000)throw Error('Текст хэт урт.')
+  buffer.accept(start,end,value,kind);return renderText()
 }
+async function renderText(){
+  const version=++textVersion,text=buffer.enhanced
+  if($('raw').value!==buffer.raw)$('raw').value=buffer.raw;$('enhanced').textContent=text;textResult=null
+  for(const id of ['suggestions','nextWords','shortWords','corrected'])$(id).replaceChildren()
+  if(!text)return
+  const r=await api('text','POST',{raw:text,alternatives:buffer.mappedEvidence()})
+  if(version!==textVersion)return
+  textResult=r
+  const populate=(id,words,start,kind)=>$(id).replaceChildren(...words.map(w=>button(w,()=>approve(start,text.length,w+' ',kind))))
+  populate('suggestions',r.completion,text.search(/[а-яёөү]+$/iu),'completion')
+  populate('nextWords',r.next_words,text.length,'next')
+  if(r.abbreviation)populate('shortWords',[r.abbreviation.value],r.abbreviation.start,'abbreviation')
+  if($('auto').checked&&r.corrected!==text)$('corrected').append(button(r.corrected,acceptCorrection))
+  if(buffer.actions.length<1900)buffer.actions.push({proposed:true,text,corrected:r.corrected,completion:r.completion,next:r.next_words,abbreviation:r.abbreviation})
+}
+function acceptCorrection(){
+  if(!textResult||!$('auto').checked)return
+  const before=Array.from(buffer.enhanced.matchAll(/[а-яёөү]+/giu)),after=Array.from(textResult.corrected.matchAll(/[а-яёөү]+/giu))
+  if(before.length!==after.length)return
+  for(let i=before.length-1;i>=0;i--)if(before[i][0]!==after[i][0])buffer.accept(before[i].index,before[i].index+before[i][0].length,after[i][0],'correction')
+  return renderText()
+}
+let selection
+$('raw').addEventListener('beforeinput',()=>selection=[$('raw').selectionStart,$('raw').selectionEnd])
+on('raw',()=>{
+  const node=$('raw'),value=node.value,old=buffer.raw,caret=node.selectionStart
+  let start=selection?.[0]??0,end=selection?.[1]??old.length
+  const delta=value.length-old.length
+  if(old.slice(0,start)!==value.slice(0,start)||old.slice(end)!==value.slice(end+delta)||end+delta<start){
+    start=0;while(start<Math.min(caret,old.length,value.length)&&old[start]===value[start])start++
+    end=old.length;while(end>start&&end+delta>start&&old[end-1]===value[end+delta-1])end--
+  }
+  selection=null;buffer.edit(start,end,value.slice(start,end+delta),null,true)
+  const pending=renderText();node.setSelectionRange(caret,caret);return pending
+},'input')
 on('append',()=>{if(lastLabel)return appendLetter(lastLabel);message('Итгэлтэй таньсан үсэг алга.')})
-on('space',()=>setRaw($('raw').value+' '));on('del',()=>setRaw($('raw').value.slice(0,-1)));on('clear',()=>setRaw(''));on('auto',()=>setRaw($('raw').value),'change')
-on('accept',()=>{if(textResult){accepted=textResult.corrected;$('accepted').textContent='Зөвшөөрсөн · '+accepted}})
-on('reject',()=>{accepted=$('raw').value;$('accepted').textContent='Анхны текстийг сонгосон.'})
-on('copy',()=>navigator.clipboard.writeText(accepted??$('raw').value))
-on('save',async()=>{if(!$('raw').value.trim())throw Error('Хадгалах текст алга.');await api('sessions','POST',{raw:$('raw').value,accepted,alternatives:letterAlternatives,model:selected(),timing});message('Сесс хадгалагдлаа.')})
+on('space',()=>{if(buffer.raw.length<1000)buffer.edit(buffer.raw.length,buffer.raw.length,' ');return renderText()})
+on('del',()=>{buffer.edit(Math.max(0,buffer.raw.length-1),buffer.raw.length,'');return renderText()})
+on('clear',()=>{buffer.edit(0,buffer.raw.length,'');return renderText()})
+on('auto',renderText,'change');on('accept',acceptCorrection)
+on('reject',()=>{buffer.actions.push({kind:'correction',accepted:false});$('corrected').replaceChildren();textResult=null})
+on('copy',()=>navigator.clipboard.writeText(buffer.enhanced))
+on('save',async()=>{
+  if(!buffer.raw.trim())throw Error('Хадгалах текст алга.')
+  const camera=Object.keys(buffer.evidence).length>0
+  await api('sessions','POST',{raw:buffer.raw,accepted:buffer.enhanced,alternatives:buffer.evidence,actions:buffer.actions.slice(-2000),input_mode:camera?(buffer.manual?'mixed':'camera'):'manual',intended:$('intended').value,model:selected(),timing})
+  message('Сесс хадгалагдлаа.')
+})
+async function showShort(){const m=await api('shorthand');$('shortList').textContent=Object.entries(m).map(([k,v])=>k+' → '+v).join(' · ')}
+for(const [id,remove] of [['shortSave',false],['shortRemove',true]])on(id,async()=>{await api('shorthand','PUT',{key:$('shortKey').value,value:remove?'':$('shortValue').value});await showShort();await renderText()})
+action(showShort)
 function draft(){return {recording_id:recordingId,participant:$('participant').value,session:$('session').value,label:$('collectLabel').value,frames}}
 function persistDraft(){sessionStorage.setItem('recording',JSON.stringify(draft()))}
 function recordingControls(active){
@@ -264,14 +311,14 @@ async function begin(label=''){
   if(exercise)throw Error('Өмнөх дасгалаа дуусгана уу.')
   const q=new URLSearchParams({level:$('level').value,model:selected(),label})
   q.set('profile',$('profile').value);q.set('participant',$('profilePerson').value)
-  exercise=await api('practice?'+q,'POST');attempt='';stable.reset();segment.reset()
+  exercise=await api('practice?'+q,'POST');attempt='';practiceEvidence={};stable.reset();segment.reset()
   $('target').textContent=exercise.target;$('attempt').textContent='';$('feedback').textContent='';$('level').disabled=true
 }
 on('begin',()=>begin())
 on('practiceCard',async()=>{const l=$('cardSelect').value;await navigate('practice');$('level').value='letter';await begin(l)})
 on('pSpace',()=>{if(exercise&&exercise.level==='sentence'){attempt+=' ';$('attempt').textContent=attempt}})
 on('finish',async()=>{if(!exercise)throw Error('Дасгал эхлүүлнэ үү.')
-  const r=await api('practice/'+exercise.id,'POST',{raw:attempt});exercise=null;$('level').disabled=false
+  const r=await api('practice/'+exercise.id,'POST',{raw:attempt,alternatives:practiceEvidence});exercise=null;$('level').disabled=false
   $('feedback').textContent='Анхны CER '+r.baseline.cer.toFixed(2)+' · WER '+r.baseline.wer.toFixed(2)+' · засварын CER '+r.corrected.cer.toFixed(2)+' · '+r.seconds.toFixed(1)+' с · Алдаа '+r.baseline.errors.map(p=>p.map(x=>x??'∅').join('→')).join(', ')+' · Жишигтэй косинус '+(r.reference_similarity?.toFixed(2)??'—')+' · Төстэй жишээ '+r.related.map(x=>x[0]+' '+x[1].toFixed(2)).join(', ')
   await refresh()
 })
@@ -286,8 +333,32 @@ function plot(parent,title,traces){
   Plotly.newPlot(n,traces,{title:{text:title,font:{size:15}},margin:{t:42,b:50,l:50,r:20},height:310,
     colorway:['#177667','#db9438','#497eb0','#7363a6','#884e64']},{responsive:true,displaylogo:false})
 }
+async function studyDashboard(){
+  const [r,c]=await Promise.all([api('text-study'),api('corpus')]),box=$('studyPlots')
+  box.replaceChildren(el('h2','Монгол текстийн туршилт'),el('p',c.lines+' мөр · '+c.tokens+' үг · '+c.unique_words+' ялгаатай үг · Жишгийн үгийн хамралт '+(100*r.vocabulary_coverage).toFixed(1)+'%'))
+  for(const [key,title,n] of [['vocabulary','Түгээмэл 20 үг',20],['characters','Үсгийн давтамж',35],['bigrams','Хоёр үгийн холбоо',10],['trigrams','Гурван үгийн холбоо',10]]){
+    const entries=Object.entries(c[key]).sort((a,b)=>b[1]-a[1]).slice(0,n)
+    plot(box,title,[{type:'bar',x:entries.map(x=>x[0]),y:entries.map(x=>x[1])}])
+  }
+  plot(box,'Зөв саналын хувь',['autocomplete','next_word'].map(key=>({type:'bar',name:key,x:['Top 1','Top 3','Top 5'],y:[1,3,5].map(n=>r[key]['top'+n])})))
+  plot(box,'Хэмнэсэн оролтын үйлдэл',[{type:'bar',x:['Үг гүйцээх','Товчлол'],y:[r.autocomplete.saved_actions,r.abbreviations.saved_actions]}])
+  const select=el('select');select.setAttribute('aria-label','Туршилтын өгөгдөл')
+  for(const name of Object.keys(r.groups))select.add(new Option((name==='real'?'Бодит · ':'Симуляци · ')+name,name))
+  const results=el('div');box.append(select,results)
+  function show(){
+    results.replaceChildren();const g=r.groups[select.value];if(!g)return
+    const methods=Object.keys(g.metrics)
+    results.append(el('p',g.n+' жишээ · Өгүүлбэр тус бүрийн дундаж'))
+    plot(results,'Тэмдэгт ба үгийн алдаа',['cer','wer'].map(k=>({type:'bar',name:k.toUpperCase(),x:methods,y:methods.map(m=>g.metrics[m][k])})))
+    plot(results,'Боловсруулах хугацаа (мс)',[{type:'bar',x:methods,y:methods.map(m=>g.metrics[m].latency_ms)}])
+    table(results,['Арга','Тэмдэгт зөв','Үг зөв','Өгүүлбэр зөв','Засварын precision','Хэт засвар'],methods.map(m=>[m,...['char_accuracy','word_accuracy','exact','precision','overcorrection'].map(k=>g.metrics[m][k]?.toFixed(3)??'—')]))
+    table(results,['Жишиг','Анхны','Давтамж','Зай','Хам сэдэв','Хосолсон','CER өмнө','CER дараа'],g.examples.map(e=>[e.reference,e.raw,...['frequency','distance','context','hybrid'].map(k=>e.methods[k].output),e.methods.raw.cer.toFixed(3),e.methods.hybrid.cer.toFixed(3)]))
+  }
+  select.onchange=show;show()
+}
 async function dashboard(){
   await plotsLoaded();history=await api('research');state=await api('state')
+  await studyDashboard()
   const overview=$('overview'),plots=$('plots'),ev=$('evaluation'),learn=$('learning')
   for(const n of [overview,plots,ev,learn])n.replaceChildren()
   const rows=state.recordings,counts={},framesBy={}
@@ -322,7 +393,7 @@ async function dashboard(){
   const cohort=evals.filter(r=>!r.training_overlap&&r.corpus===state.corpus.digest)
   ev.append(el('p','Одоогийн корпусын давхцаагүй жишиг · '+cohort.length+' / '+evals.length))
   if(cohort.length){
-    const methods=Object.keys(cohort[0].methods)
+    const methods=Object.keys(cohort[0].methods).filter(m=>cohort.every(r=>r.methods[m]))
     plot(ev,'Туршилт тус бүрийн дундаж алдаа',['cer','wer'].map(k=>({type:'bar',name:k.toUpperCase(),x:methods,y:methods.map(m=>cohort.reduce((s,r)=>s+r.methods[m][k],0)/cohort.length)})))
   }
   if(evals.length)table(ev,['Жишиг','Анхны','Арга','Гаралт','CER','WER','Үг зөв','Өгүүлбэр зөв','Засварын precision','Хэт засвар','мс','Корпуст бий'],evals.flatMap(r=>Object.entries(r.methods).map(([k,v])=>[r.reference,r.raw,k,v.output,...[v.cer,v.wer,v.word_accuracy].map(n=>n.toFixed(2)),v.exact?'✓':'×',v.correction_precision?.toFixed(2),v.overcorrection?.toFixed(2),v.latency_ms.toFixed(2),r.training_overlap?'✓':'—'])))
