@@ -1,3 +1,5 @@
+import {templateManager} from './templates.js'
+import {Segment} from './segment.mjs'
 import {Stabilizer} from './stability.mjs'
 const $=id=>document.getElementById(id)
 const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text??''})
@@ -31,15 +33,18 @@ let page='live',state,history,stream=null,generation=0,inflight=false,lastLabel=
 let recordingId=null,saving=false
 let timing={},timingN=0,lastTime=0,cameraFPS=null,cameraStart=null,lastScores=[],letterAlternatives={}
 const stable=new Stabilizer(),video=document.querySelector('.stage video'),capture=el('canvas')
+const segment=new Segment()
+const manager=templateManager({api,action,refresh,stream:()=>stream,cards:()=>state.cards,draw})
+let templateCount=0,lastComplete=null
 const lines=[[0,1,2,3,4],[0,5,6,7,8],[5,9,13,17,0],[9,10,11,12],[13,14,15,16],[17,18,19,20]]
-const kind={static:'Статик',dynamic:'Хөдөлгөөнт · танихгүй',unverified:'Баталгаажаагүй'}
+const kind={static:'Статик',dynamic:'Хөдөлгөөнт',unverified:'Баталгаажаагүй'}
 for(const [key,title] of Object.entries(names)){
   const b=button(title,()=>navigate(key));b.dataset.key=key;document.querySelector('nav').append(b)
 }
 async function navigate(key){
   if(frames&&key!==page)throw Error('Бичлэгээ дуусгана уу.')
   if(exercise&&key!==page)throw Error('Дасгалаа дуусгана уу.')
-  page=key;stable.reset();lastLabel=null;message('');$('heading').textContent=names[key]
+  page=key;stable.reset();segment.reset();lastComplete=null;lastLabel=null;message('');$('heading').textContent=names[key]
   document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==key)
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.key===key?'page':'false'))
   $('workspace').hidden=key==='research'
@@ -49,10 +54,10 @@ async function navigate(key){
 async function refresh(){
   state=await api('state')
   const labels=Object.keys(state.cards),models=Object.keys(state.report.models??{})
-  const previous=$('model').value
-  options('model',models.length?models:['—'])
-  if(!previous||previous==='—')$('model').value=state.report.default??'—'
-  $('modelStatus').textContent=models.length?'Модел · '+$('model').value:(state.model_issue??'Модел хараахан сургагдаагүй')
+  templateCount=await manager.load()
+  options('model',['template',...models])
+  $('model').options[0].textContent='Загвараар таних'
+  modelStatus()
   options('collectLabel',labels.filter(l=>state.cards[l].kind==='static'))
   options('participants',[...new Set(state.recordings.map(r=>r.participant_id))])
   options('sessions',[...new Set(state.recordings.map(r=>r.session_id))])
@@ -91,7 +96,7 @@ on('upload',async()=>{const f=$('upload').files[0];if(!f)return;await api('refer
 function recordList(){
   const node=$('recordings');node.replaceChildren()
   if(!state.recordings.length){node.append(el('p','Эхний бичлэгээ цуглуулна уу.'));return}
-  table(node,['Үсэг','Оролцогч','Сесс','Кадр',''],state.recordings.map(r=>[r.label,r.participant_id,r.session_id,r.frames,button('Шалгах',()=>inspect(r.recording_id))]))
+  table(node,['Үсэг','Оролцогч','Сесс','Кадр','',''],state.recordings.map(r=>[r.label,r.participant_id,r.session_id,r.frames,button('Шалгах',()=>inspect(r.recording_id)),button('Загвар үүсгэх',async()=>{const t=await api('templates/recording/'+r.recording_id,'POST');await refresh();$('tLabel').value=t.label;$('tLabel').dispatchEvent(new Event('change'));await manager.inspect(t.id)})]))
 }
 async function inspect(id){
   const node=$('samples');node.replaceChildren()
@@ -118,7 +123,7 @@ function draw(canvas,hands){
 function stop(){
   generation++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null
   $('power').textContent='Камер асаах';$('cameraState').textContent='Камер унтарсан'
-  $('telemetry').textContent='';lastLabel=null;stable.reset();draw($('overlay'),[])
+  $('telemetry').textContent='';lastLabel=null;stable.reset();segment.reset();lastComplete=null;draw($('overlay'),[])
   $('prediction').textContent='—';$('certainty').textContent='Камер унтарсан';$('alternatives').textContent='';$('stability').value=0
 }
 async function camera(){
@@ -142,6 +147,7 @@ async function camera(){
   video.requestVideoFrameCallback?.(countCamera);loop(id)
 }
 on('power',camera)
+function modelStatus(){$('modelStatus').textContent=selected()==='template'?'Идэвхтэй загвар · '+templateCount:'Модел · '+selected()}
 function selected(){return $('model').value==='—'?'':$('model').value}
 async function loop(id){
   if(id!==generation||!stream)return
@@ -151,19 +157,46 @@ async function loop(id){
     const start=performance.now()
     capture.getContext('2d').drawImage(video,0,0,capture.width,capture.height)
     const blob=await new Promise(resolve=>capture.toBlob(resolve,'image/jpeg',.76))
-    const r=await api('frame?model='+encodeURIComponent(selected()),'POST',blob)
-    if(id!==generation)return
+    const mode=selected(),view=page
+    const r=await api('frame?model='+encodeURIComponent(mode),'POST',blob)
+    if(id!==generation||mode!==selected()||view!==page){setTimeout(()=>loop(id),60);return}
     const now=performance.now(),fps=1000/Math.max(1,now-lastTime);lastTime=now
     const measures={fps,webcam_fps:cameraFPS,landmark_ms:r.landmark_ms,classification_ms:r.classification_ms,end_to_end_ms:now-start}
     timingN++;for(const [k,v] of Object.entries(measures))if(Number.isFinite(v))timing[k]=(timing[k]??0)+(v-(timing[k]??0))/timingN
     draw($('overlay'),r.hands)
+    let best=r.scores[0],status
+    if(r.scale==='similarity'){
+      let result=r.template
+      let complete=false
+      if(result.await_release){
+        if(r.hands.length)lastComplete=null
+        const done=segment.update(r.hands,start/1000)
+        if(done?.length){
+          result=await api('templates/match','POST',{frames:done})
+          if(id!==generation||mode!==selected()||view!==page){setTimeout(()=>loop(id),60);return}
+          complete=true;lastComplete=result
+        }
+        status={append:complete?result.label:null,ratio:complete&&result.label?1:0}
+        if(!r.hands.length&&lastComplete)result=lastComplete
+        lastLabel=complete||(!r.hands.length&&lastComplete)?result.label:null
+      }else{
+        lastLabel=result.label
+        status=stable.update(lastLabel,r.hands.length,now,Number($('cooldown').value))
+      }
+      r.scores=result.scores;best=r.scores[0]
+      manager.live(best,result.margin)
+      $('certainty').textContent=best?(best.kind==='dynamic'?'Хөдөлгөөнт':'Статик')+' · төстэй байдал '+best.score.toFixed(3)+
+        (complete&&!lastLabel?' · эргэлзээтэй':''):templateCount?'Тодорхойгүй':'Эхлээд лавлах загвар идэвхжүүлнэ үү.'
+      if(result.await_release&&r.hands.length)$('certainty').textContent+=' · дуусгаад гараа кадраас гаргана уу.'
+    }else{
+      const gap=best?best.score-(r.scores[1]?.score??0):0
+      lastLabel=best&&(r.scale==='margin'?gap>=Number($('margin').value):best.score>=Number($('threshold').value))?best.label:null
+      status=stable.update(lastLabel,r.hands.length,now,Number($('cooldown').value))
+      $('certainty').textContent=!r.hands.length?'Гар илрээгүй':!best?(r.model_issue??'Таних боломжгүй'):(lastLabel?'':'Эргэлзээтэй · ')+(r.scale==='vote'?'Санал '+Math.round(best.score*100)+'%':'SVM зөрүү '+gap.toFixed(2))
+    }
     lastScores=r.scores.slice(1).map(s=>s.label)
-    const best=r.scores[0],gap=best?best.score-(r.scores[1]?.score??0):0
-    lastLabel=best&&(r.scale==='margin'?gap>=Number($('margin').value):best.score>=Number($('threshold').value))?best.label:null
-    const status=stable.update(lastLabel,r.hands.length,now,Number($('cooldown').value))
     $('stability').value=status.ratio;$('prediction').textContent=lastLabel??'—'
-    $('certainty').textContent=!r.hands.length?'Гар илрээгүй':!best?(r.model_issue??'Таних боломжгүй'):(lastLabel?'':'Эргэлзээтэй · ')+(r.scale==='vote'?'Санал '+Math.round(best.score*100)+'%':'SVM зөрүү '+gap.toFixed(2))
-    $('alternatives').textContent=r.scores.slice(1).map(x=>x.label+' '+x.score.toFixed(2)).join(' · ')
+    $('alternatives').textContent=r.scores.slice(1,4).map(x=>x.label+' '+x.score.toFixed(2)).join(' · ')
     $('telemetry').textContent=r.hands.length+' гар · '+fps.toFixed(1)+' FPS'
     if(status.append&&page==='live'&&!$('manual').checked)appendLetter(status.append)
     if(status.append&&page==='practice'&&exercise){attempt=(attempt+status.append).slice(0,1000);$('attempt').textContent=attempt}
@@ -172,7 +205,7 @@ async function loop(id){
   finally{inflight=false}
   if(id===generation)setTimeout(()=>loop(id),60)
 }
-on('model',()=>{stable.reset();lastLabel=null;$('modelStatus').textContent='Модел · '+selected()},'change')
+on('model',()=>{stable.reset();segment.reset();lastComplete=null;lastLabel=null;manager.live(null,null);modelStatus()},'change')
 function appendLetter(letter){
   letterAlternatives[$('raw').value.length]=lastScores
   return setRaw($('raw').value+letter)

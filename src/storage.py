@@ -33,6 +33,7 @@ def init():
           quality_status TEXT, feature_schema_version TEXT, original TEXT, UNIQUE(recording_id,frame_index));
         CREATE INDEX IF NOT EXISTS recording ON frames(recording_id);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, kind TEXT, timestamp TEXT, payload TEXT);
+        CREATE TABLE IF NOT EXISTS prototypes(id TEXT PRIMARY KEY,meta TEXT NOT NULL,frames TEXT NOT NULL,prototype TEXT NOT NULL,revision TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS assets(label TEXT PRIMARY KEY, filename TEXT);
         """)
 

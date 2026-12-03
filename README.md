@@ -25,28 +25,75 @@ uv pip check --python .venv/bin/python
 
 The detector asset is included. Its pinned upstream URL and SHA-256 are in the setup script. The MediaPipe Tasks Hand Landmarker uses CPU image mode and can process a still JPEG independently. See the [MediaPipe guide](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/python).
 
-## Workflow
+## Recognize with one reference performance
+
+**Таних** opens in template mode. One reviewed local performance enables its class. Each enabled template has its own character, motion type, hand count, source and most recent review note. RF, KNN and SVM are optional experimental baselines in the model selector.
+
+1. Open **Өгөгдөл ба модел → Лавлах видео ба таних загвар**. Choose the character and open its MNSL reference link to check the sign. Select a permitted local MP4/WebM, or start the webcam, confirm recording permission, and use **Камераар загвар бичих**. Recording captures video without audio. Publisher filenames matching the reference catalog prefill the letter and source.
+2. Play the local clip. Set start and end in seconds, or use the current playback position buttons. Select one complete performance, up to eight seconds. For motion, include both endpoints. Select static/dynamic and one/two hands, enter the source and license or permission basis, then choose **Загвар үүсгэх**.
+3. Scrub the landmark preview. The orange trace shows wrist travel. Check the label, orientation, hand count, stable portion or full motion, usable frame count and missing detections. Add a review note and enable it. Regenerating the interval returns it to draft. Use **Нэмэлт загвар** for a second independent example. The recording list also supports deriving a draft from a previously labeled static landmark recording.
+4. Return to **Таних** and enable the webcam. Static-only catalogs use the rolling stability window. When a dynamic template is enabled, perform one whole character, then withdraw both hands for at least 250 ms. Release submits the complete segment once. This also permits deliberate repeated letters. The detail panel exposes component scores and the margin between letters. A single enrolled class has no runner-up margin.
+5. Review errors before adding another example. **Сайжруулах** disables an unsuitable template. **Бие даасан сорилоор баталсан** records a human validation claim with a note referencing independent evaluation evidence. Creating or enabling a template establishes no accuracy estimate.
+
+### Included five-character pilot
+
+The setup script installs **А, М, Т, Ш** (static) and **З** (dynamic) on CPU. For an existing checkout or the alternate uv install, run `.venv/bin/python -m src.pilot` once and restart the server. It skips existing references, including ones disabled after review. Each static prototype uses one genuine photograph. З uses all seven publisher-supplied animation frames in their original order at 500 ms intervals. The slower cadence applies only to decoding that reference. The original media, labels, pinned upstream revision and license are under [assets/references/pilot](assets/references/pilot/README.md). М and Т are a deliberately similar pair. All five depict one hand. Two-hand processing has software fixture coverage.
+
+On **Таних**, press **Камер асаах**. Start with a steady А facing the camera. With the five-class pilot enabled, release the sign by taking the hand out of view for a quarter second. Look at the character buffer and the alternatives. Repeat with the spread three downward fingers of М and the joined fingers of Т. Open **Өгөгдөл ба модел → Лавлах видео ба таних загвар**, choose З, and inspect its original animation and wrist trajectory before trying it. The animation is a low-frame-rate instructional sequence; real execution speed and motion range need independent testing.
+
+**Exploratory check on this installation.** Reference media and webcam performances came from different sources. In the static preview, opposite-hand single-hand poses are geometrically reflected while retaining a soft handedness cost. This option does not reverse motion templates. For А, the midpoint between one webcam recording's median positive score and the maximum А score on three other labeled signs was 0.829, rounded to 0.83. Other thresholds are provisional. Four comparison frames from two further same-session А recordings yielded А. Eight out-of-catalog photos yielded unknown (one failed landmark quality). These cases were inspected during development. The two comparison recordings contained only two retained frames each, below the full gesture-completion minimum. Independent full-motion accuracy, five-class macro F1 and performance on new signers remain unmeasured.
+
+Reproduce this preview check with the original local database and the upstream alphabet folder at the pinned revision:
+
+~~~bash
+.venv/bin/python scripts/check_static_pilot.py /path/to/sign-android/app/src/main/assets/catAlphabet data/local/static-pilot-check.json
+~~~
+
+### Reference catalog
+
+The MNSL homepage links to **Хурууны үсэг**. Its HTML contains 35 numbered MP4 filenames carrying distinct Cyrillic labels and a separate combined lesson. The metadata refresh command is `.venv/bin/python scripts/discover_references.py`. It reads public HTML, verifies the complete label set, and writes `config/reference_sources.json`. The catalog records publisher-filename verification and unconfirmed reuse licensing. The site shows a copyright notice and disables downloading on the player. The secondary YouTube page identifies a 35-letter lesson. Use authorized local copies for extraction. [MNSL alphabet](https://mnsl.mn/хурууны-үсэг/) · [YouTube lesson](https://www.youtube.com/watch?v=eu60B3VrGuk)
+
+### Matching and uncertainty
+
+Reference and live frames share MediaPipe detection and the same descriptor. Shape is wrist-relative and palm-scaled. The weighted cost combines normalized coordinate RMS, joint-angle differences, fingertip distances, finger extension, palm-normal angular distance and handedness. Two-hand matching uses handedness order, wrist separation and scale ratio. Static prototypes select a real pose closest to the median of the most stable half-window. Motion prototypes retain timestamps, shape, palm turns and signed wrist trajectories. Constrained DTW uses 16 time-resampled steps, trajectory and direction costs, anchored endpoints and a reverse-path check. The nearest template per class sets the default rank. Changing `aggregation_k` averages the nearest k scores.
+
+Similarity is `1 / (1 + distance)`. Edit weights, absolute threshold, class margin, movement gates, sequence length and DTW band in `config/templates.json` and restart. Keep positive weights and a band smaller than the resampled sequence. Regenerate prototypes after changing the descriptor or resampling length. Thresholds are provisional. Determine operating points on an independent calibration set including look-alikes and unknown poses before using a separate final test set. Frontend RF/KNN and SVM thresholds apply to those classifiers.
+
+Hands clipped by the image boundary, degenerate landmarks, long detection gaps and unstable hand identity can cause rejection. Detector landmarks estimate occluded joints, and two-hand occlusion can still cause tracking errors. Similar poses, very subtle finger motion, unmarked gesture boundaries and large viewpoint changes require study. Static-only operation may accept a passing pose during an unenrolled movement.
+
+### Pilot evaluation
+
+Start with three to five signer-verified classes, including a similar pair and one dynamic character. Include two-handed signs when an authorized reference supports them. Enroll reference performances in the workspace, then record independent webcam clips, preferably from different signers. Include neutral and out-of-vocabulary hand poses tagged `unknown`. Use a JSON array of records with keys `path`, `start`, `end`, `label` and optional anonymous `signer`. Paths are relative to the manifest. Store manifests and outputs under `data/local/`.
+
+~~~bash
+.venv/bin/python scripts/evaluate_templates.py data/local/pilot.json data/local/pilot-results.json
+~~~
+
+All four methods see the same labeled intervals. Coordinates and weighted frame matching reduce motion references to a pose; coordinate-based DTW includes motion; the combined method uses weighted DTW for dynamic gestures and a static-motion gate. The report includes per-case rankings and component scores, config, reference hashes, accuracy, macro F1, confusion matrices, unknown rejection, unknown false-positive rate and matching latency excluding video decoding and detection. Exact reference-file reuse and overlapping test intervals are rejected. Separately encoded copies still require manual provenance checks. Missing unknown cases yield undefined rejection rates. A manually segmented benchmark does not measure live boundary detection.
+
+## Existing learning, collection and classifier workflows
 
 1. **Сурах** browses all 35 letters. Each card shows verification status, hand count where known, example words and a source. Upload a permitted JPEG, PNG, MP4 or WebM to associate it with a letter. The source verification, gesture type and hand-count requirements remain explicit in `config/alphabet.json`. Keep externally configured media under `assets/references` and use a URL beginning with `/references/`.
 2. **Өгөгдөл ба модел** collects one performance per recording. Assign an anonymous participant code and a session code. Reuse the same participant code across sessions. Start the webcam, choose a verified static sign, start recording, perform and hold the sign, then stop and save. Release the sign and reposition before beginning the next independent recording. Vary lighting and sessions. Target about 20 independent recordings per class across several participants. The server rejects wrong hand counts and near-duplicate feature vectors, preserving the retained frame indices. A minimum of two distinct usable frames is required at capture. Inspect landmark previews, delete invalid frames or recordings, and export all rows as CSV. An interrupted recording can be recovered on reload of the same browser tab. Closing the tab can lose an unsaved recording.
 3. **Модел сургах** trains the three classifiers and publishes a versioned run when all artifacts are ready. The minimum is two classes with three independent recordings each. This is a software minimum. Collect substantially more before drawing conclusions. Select an exported model in the recognition settings.
 4. **Таних** shows the mirrored hand skeleton, alternatives, hand count, inference FPS and stability. An 850 ms rolling window requires at least three agreeing frames, 80% agreement and 350 ms elapsed. Low support enters the unknown state. A 250 ms hand release or a different stable sign permits another occurrence. Manual acceptance permits deliberate double letters. RF/KNN report class votes. SVM uses the decision-score gap and a separate threshold. None of these scores is a calibrated probability of correctness. Space, deletion and clearing affect the raw buffer. Accepting a correction selects the copy/save output while preserving raw text.
-5. **Дасгал** selects a letter, word or sentence using the classes present in the trained model. Configure the exercise bank in `config/exercises.json`. Spelling comes from stabilized visual predictions; sentences have a manual space control. The result stores raw output, independently corrected output, alignment errors and elapsed time. The learning card can request its specific letter.
+5. **Дасгал** selects a letter, word or sentence using the classes enabled by the selected recognition method. Configure the exercise bank in `config/exercises.json`. Spelling comes from stabilized visual predictions; sentences have a manual space control. The result stores raw output, independently corrected output, alignment errors and elapsed time. The learning card can request its specific letter.
 6. **Судалгаа** shows actual recordings, model comparisons, confusion matrices, aligned text errors and learning history. Enter a reference and a raw transcription to benchmark. Specify observed recognition or synthetic corruption. Practice automatically creates real pairs. Keep final references and frame data out of corpus construction and model tuning.
 
 ## Source and supported classes
 
 The collection set contains **А Б В Г Ж И Л М Н О П С Т Ү Ш**. These 15 one-handed poses were checked against the labeled photographs on page 4 of *Архив, бичиг хэргийн ажилтан — Багшийн гарын авлага*, Ulaanbaatar, 2023, ISBN 978-9919-9942-6-6. Static eligibility is an interpretation of single poses without movement arrows on that chart. A fluent Mongolian signer should confirm local variants and supervise labels before a study. Other letters are explicitly marked dynamic or unverified. Published images require permission to copy, so the catalog links to the chart and provides a missing-local-reference state. [Handbook, page 4](https://sdgbeproject.mn/public/storage/media/fe68536e-16aa-40d0-8fef-a2a2e4d1329e.pdf#page=4)
 
-For a reviewed two-hand static sign set `hands` to 2, `kind` to `static`, and supply its source, description and examples. Restart after configuration edits and retrain after changing gesture definitions. The detector and feature schema already support two hands. Configured dynamic gestures are excluded from collection, training and practice. An out-of-vocabulary moving gesture can pass through a familiar static pose and produce a false positive. A sequence classifier and unknown-gesture validation data are needed to evaluate that risk.
+For a reviewed two-hand static sign set `hands` to 2, `kind` to `static`, and supply its source, description and examples. Restart after configuration edits and retrain after changing gesture definitions. The detector and feature schema already support two hands. The legacy frame-classifier collection and training paths exclude dynamic gestures. The template workspace and template practice support reviewed dynamic performances. An out-of-vocabulary moving gesture can pass through a familiar static pose and produce a false positive. Use held-out unknown gestures to measure this risk.
 
 ## Architecture and storage
 
-Browser camera → JPEG → FastAPI → mirrored OpenCV RGB → MediaPipe Tasks → landmark features → sklearn classifier → confidence gate and temporal window → character buffer → Mongolian text engine. The same feature function processes collected original landmarks for storage, training and live predictions.
+Browser camera → JPEG → FastAPI → mirrored OpenCV RGB → MediaPipe Tasks → landmark features → weighted templates / DTW or an optional sklearn classifier → confidence gate and temporal window → character buffer → Mongolian text engine. The same feature function processes collected original landmarks for storage, training and live predictions.
 
 | Location | Responsibility |
 |---|---|
 | `src/vision.py` | Detection and versioned 133-value representation. Two slots each hold presence, handedness and 63 wrist-relative coordinates normalized by largest wrist distance. Slots follow image x position. Two wrist offsets and a scale ratio retain inter-hand geometry. Orientation is preserved. Crossed hands can swap slots. |
+| `src/templates.py`, `src/template_store.py`, `src/template_api.py` | Feature groups, DTW, extraction, reference metadata, review lifecycle and matching API |
 | `src/storage.py` | SQLite transactions, validated recording groups, corpus-independent session and practice history |
 | `src/ml.py` | Grouped partitions, identical comparisons, pipelines, model export and registry |
 | `src/nlp.py` | Corpus statistics, correction, sequence alignment, language modeling and retrieval |
@@ -79,4 +126,4 @@ CER and WER count insertions, deletions and substitutions divided by reference c
 
 Node.js 18+ runs the browser stabilizer unit test. Tests use temporary recording fixtures and disposable databases. They provide software verification only. Notebook 02 publishes a real training run when enough data exists. The notebooks handle empty datasets and explain the collection steps. The interactive API schema is at `/docs`.
 
-No human gesture dataset or trained Mongolian classifier ships with this project. Add locally approved card media, supervise initial collection, validate handedness and thresholds on multiple signers, and reserve independent final references. Future research can add a temporal model, a larger morphological corpus and confidence calibration using group-isolated validation data.
+No human gesture dataset or trained Mongolian classifier ships with this project. Add locally approved card media, supervise initial collection, validate handedness and thresholds on multiple signers, and reserve independent final references. Future research can compare temporal matching methods, a larger morphological corpus and confidence calibration using group-isolated validation data.

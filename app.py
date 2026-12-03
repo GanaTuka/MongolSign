@@ -16,7 +16,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from PIL import Image
 import plotly
-from src import storage, ml
+from src import storage, ml, template_api, template_store
+from src.templates import decision, rank
 from src.nlp import Language, read_lines, experiment, aligned, tokens
 from src.vision import ROOT, detect
 
@@ -25,6 +26,7 @@ local = storage.LOCAL
 for directory in ("references","corpus"):
     (local/directory).mkdir(exist_ok=True)
 app = FastAPI(title="MongolSign")
+app.include_router(template_api.router)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","testserver","[::1]"])
 app.mount("/ui",StaticFiles(directory=ROOT/"frontend"),name="ui")
 app.mount("/media",StaticFiles(directory=local/"references"),name="media")
@@ -105,23 +107,25 @@ async def frame(request:Request, model:str=""):
         except (FileNotFoundError,RuntimeError) as exc: raise HTTPException(503,"Hand Landmarker файлыг шалгана уу.") from exc
         mid=perf_counter()
         try:
-            scores,kind=ml.predict(hands,model)
+            if model in ("","template"):
+                templates=template_store.enabled()
+                result=decision(rank([dict(t=0,hands=hands)],templates,instant=True))
+                result["await_release"]=any(t["kind"]=="dynamic" for t in templates)
+                scores,kind=result["scores"],"similarity"
+            else:
+                scores,kind=ml.predict(hands,model)
+                result={}
             issue=None
         except (ValueError,OSError) as exc:
-            scores,kind,issue=[],None,str(exc)
-        return dict(hands=hands,scores=scores,scale=kind,model_issue=issue,landmark_ms=(mid-start)*1000,
+            scores,kind,issue,result=[],None,str(exc),{}
+        return dict(template=result,hands=hands,scores=scores,scale=kind,model_issue=issue,landmark_ms=(mid-start)*1000,
                     classification_ms=(perf_counter()-mid)*1000)
     return await run_in_threadpool(infer)
 
 
-class Hand(BaseModel):
-    side:Literal["Left","Right"]
-    points:list[tuple[float,float,float]]=Field(min_length=21,max_length=21)
-
-
 class Frame(BaseModel):
     timestamp:datetime
-    hands:list[Hand]=Field(max_length=3)
+    hands:list[template_api.PointHand]=Field(max_length=3)
 
 
 class Recording(BaseModel):
@@ -250,18 +254,21 @@ def evaluate(b:Benchmark):
 
 
 def targets(level,model):
-    _,report=ml.registry()
-    if not report: return []
-    catalog=storage.cards()
-    labels={l for l in report["labels"] if catalog.get(l,{}).get("kind")=="static"}
-    if model and model not in report["models"]: raise ValueError("Модел сонгоно уу.")
+    if model=="template":
+        labels={t["label"] for t in template_store.enabled()}
+    else:
+        _,report=ml.registry()
+        if not report: return []
+        catalog=storage.cards()
+        labels={l for l in report["labels"] if catalog.get(l,{}).get("kind")=="static"}
+        if model and model not in report["models"]: raise ValueError("Модел сонгоно уу.")
     if level=="letter": return sorted(labels)
     return [w for w in json.loads((ROOT/"config/exercises.json").read_text())
             if (" " in w)==(level=="sentence") and set(w)-{" "}<=labels]
 
 
 @app.post("/api/practice")
-def start(level:Literal["letter","word","sentence"], model:str="",label:str=""):
+def start(level:Literal["letter","word","sentence"], model:str="template",label:str=""):
     options=targets(level,model)
     if label: options=[s for s in options if s==label]
     if not options: raise ValueError("Сургасан үсгүүдээр хийх боломжтой дасгал алга.")

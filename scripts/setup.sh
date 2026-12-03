@@ -14,3 +14,4 @@ if ! echo "$hash  $asset" | sha256sum -c --status; then
   echo "$hash  $tmp" | sha256sum -c
   mv "$tmp" "$asset"
 fi
+.venv/bin/python -m src.pilot

@@ -1,0 +1,127 @@
+import hashlib
+import json
+from functools import lru_cache
+from uuid import uuid4
+import cv2
+import numpy as np
+from . import storage
+from .templates import SCHEMA, CFG, sequence, descriptor
+from .vision import detect
+
+
+def extract(path,start,end):
+    if not 0<=start<end or end-start>CFG["max_seconds"]: raise ValueError("0–8 секундын интервал сонгоно уу.")
+    cap=cv2.VideoCapture(str(path))
+    frames=[]
+    try:
+        if not cap.isOpened():raise ValueError("Видео уншиж чадсангүй.")
+        fps=cap.get(cv2.CAP_PROP_FPS)
+        if not np.isfinite(fps) or fps<1 or fps>240:raise ValueError("Видео давтамж тодорхойгүй.")
+        if start:cap.set(cv2.CAP_PROP_POS_MSEC,start*1000)
+        last=-1
+        while len(frames)<130:
+            ok,image=cap.read()
+            if not ok:break
+            t=cap.get(cv2.CAP_PROP_POS_MSEC)/1000
+            if t<start-.05:continue
+            if t>=end:break
+            if last>=0 and t<=last:raise ValueError("Видеоны хугацааны тэмдэглэгээ буруу.")
+            if t-last<1/16:continue
+            last=t
+            h,w=image.shape[:2]
+            if max(w,h)>800:image=cv2.resize(image,(round(w*800/max(w,h)),round(h*800/max(w,h))))
+            ok,jpeg=cv2.imencode(".jpg",image)
+            if not ok:raise ValueError("Кадр уншиж чадсангүй.")
+            frames.append(dict(t=t,hands=detect(jpeg.tobytes())))
+    finally:cap.release()
+    if not frames or end-frames[-1]["t"]>max(.18,2/fps):raise ValueError("Интервал видеоны хугацаанаас хэтэрсэн.")
+    return frames
+
+
+def build(meta,frames):
+    if meta.get("format")=="photograph":
+        if meta["kind"]!="static" or len(frames)!=1 or len(frames[0]["hands"])!=meta["hands"]:
+            raise ValueError("Статик лавлах зурагт тохирох гар шаардлагатай.")
+        proto={k:v[None,:] for k,v in descriptor(frames[0]["hands"]).items()}
+        quality=dict(usable=1,rejected=0,motion=0.,duration=0.)
+    else:
+        proto,quality=sequence(frames,meta["hands"],meta["kind"],max_gap=meta.get("source_frame_period"))
+    return dict(**meta,schema=SCHEMA,quality=quality,frames=frames,
+                prototype={k:v.tolist() for k,v in proto.items()})
+
+
+def save(meta,frames,ident=None):
+    item=build(meta,frames)
+    ident=ident or uuid4().hex
+    meta={k:v for k,v in item.items() if k not in ("frames","prototype")}
+    with storage.db() as c:
+        c.execute("INSERT OR REPLACE INTO prototypes VALUES(?,?,?,?,?)",
+                  (ident,json.dumps(meta),json.dumps(frames),json.dumps(item["prototype"]),uuid4().hex))
+    return dict(id=ident,**meta)
+
+
+def catalog():
+    with storage.db() as c:
+        return [dict(id=r["id"],**json.loads(r["meta"])) for r in c.execute("SELECT id,meta FROM prototypes ORDER BY rowid")]
+
+
+@lru_cache(maxsize=160)
+def _load(path,ident,revision):
+    with storage.db() as c:
+        row=c.execute("SELECT meta,prototype FROM prototypes WHERE id=? AND revision=?",(ident,revision)).fetchone()
+    if row is None:return None
+    meta=json.loads(row["meta"])
+    if meta["schema"]!=SCHEMA or meta["status"] not in ("enabled","validated"):return None
+    return dict(**meta,id=ident,prototype={k:np.asarray(v) for k,v in json.loads(row["prototype"]).items()})
+
+
+def enabled():
+    with storage.db() as c:keys=c.execute("SELECT id,revision FROM prototypes").fetchall()
+    return [tpl for ident,rev in keys if (tpl:=_load(str(storage.LOCAL),ident,rev)) is not None]
+
+
+def get(ident):
+    with storage.db() as c:row=c.execute("SELECT * FROM prototypes WHERE id=?",(ident,)).fetchone()
+    if not row:raise ValueError("Загвар олдсонгүй.")
+    frames=json.loads(row["frames"])
+    normalized=[]
+    for frame in frames:
+        try:
+            groups=descriptor(frame["hands"])
+            normalized.append({k:v.tolist() for k,v in groups.items()})
+        except ValueError:normalized.append(None)
+    return dict(id=ident,frames=frames,normalized=normalized,revision=row["revision"],**json.loads(row["meta"]))
+
+
+def file_hash(path):
+    with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+
+
+def from_recording(rid):
+    """Recover the longest uninterrupted labeled hold from the legacy static collector."""
+    from datetime import datetime
+    with storage.db() as c:
+        rows=c.execute("SELECT * FROM frames WHERE recording_id=? ORDER BY frame_index",(rid,)).fetchall()
+        existing=c.execute("SELECT id FROM prototypes WHERE json_extract(meta,'$.recording_id')=?",(rid,)).fetchone()
+    if existing:return get(existing[0])
+    if not rows:raise ValueError("Бичлэг олдсонгүй.")
+    runs=[[]]
+    for row in rows:
+        t=datetime.fromisoformat(row["timestamp"]).timestamp()
+        hands=json.loads(row["original"])
+        if runs[-1]:
+            prev=runs[-1][-1]
+            if t-prev["t"]>CFG["max_gap"] or sorted(h["side"] for h in hands)!=sorted(h["side"] for h in prev["hands"]):
+                runs.append([])
+        runs[-1].append(dict(t=t,hands=hands))
+    frames=max(runs,key=len)
+    origin=frames[0]["t"]
+    for f in frames:f["t"]-=origin
+    r=rows[0]
+    if any(row["label"]!=r["label"] or row["participant_id"]!=r["participant_id"] for row in rows):
+        raise ValueError("Бичлэгийн мета өгөгдөл зөрсөн.")
+    meta=dict(asset=None,label=r["label"],kind="static",hands=r["hand_count"],recording_id=rid,
+              source="local recording "+rid,license="local study only; redistribution unverified",
+              signer=r["participant_id"],start=0,end=frames[-1]["t"],digest=hashlib.sha256(json.dumps(frames).encode()).hexdigest(),
+              status="draft")
+    return save(meta,frames)

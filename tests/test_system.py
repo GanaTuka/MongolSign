@@ -96,7 +96,7 @@ def test_group_training(client):
     for model in report["models"]:
         scores,scale=ml.predict([hand()],model)
         assert scores and scale in {"margin","vote"}
-    task=client.post("/api/practice?level=letter&label=А").json()
+    task=client.post("/api/practice?level=letter&label=А&model=RF").json()
     result=client.post("/api/practice/"+task["id"],json={"raw":"Б"}).json()
     assert not result["baseline"]["exact"]
     assert client.post("/api/practice/"+task["id"],json={"raw":"А"}).status_code==422
